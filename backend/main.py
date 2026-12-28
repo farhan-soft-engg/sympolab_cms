@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt, JWTError
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import create_engine, String, Integer, DateTime, JSON, select, func
+from sqlalchemy import create_engine, String, Integer, DateTime, JSON, select, func, or_
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session, sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./sympolab.db").strip()
@@ -227,6 +227,7 @@ def admin_dashboard_summary(_: str = Depends(current_admin), session: Session = 
 def admin_list(
     resource: str,
     status_filter: str | None = None,
+    search: str | None = Query(default=None, max_length=200),
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=25, ge=1, le=100),
     _: str = Depends(current_admin),
@@ -240,6 +241,18 @@ def admin_list(
         if status_filter:
             query = query.where(Inquiry.status == status_filter)
             count_query = count_query.where(Inquiry.status == status_filter)
+        search_term = (search or "").strip()
+        if search_term:
+            pattern = f"%{search_term}%"
+            search_clause = or_(
+                Inquiry.name.ilike(pattern),
+                Inquiry.email.ilike(pattern),
+                Inquiry.phone.ilike(pattern),
+                Inquiry.service.ilike(pattern),
+                Inquiry.project_details.ilike(pattern),
+            )
+            query = query.where(search_clause)
+            count_query = count_query.where(search_clause)
         total = session.scalar(count_query) or 0
         rows = session.scalars(
             query.order_by(Inquiry.created_at.desc(), Inquiry.id.desc())
