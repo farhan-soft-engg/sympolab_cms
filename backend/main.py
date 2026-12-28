@@ -9,6 +9,7 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt, JWTError
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import create_engine, String, Integer, DateTime, JSON, select, func, or_, case
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session, sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./sympolab.db").strip()
@@ -140,7 +141,13 @@ class InquiryUpdate(BaseModel):
     status: str = Field(pattern="^(new|in_progress|completed|spam)$")
 
 @app.get("/api/health")
-def health(): return {"status":"ok","service":"SympoLab CMS API"}
+def health(session: Session = Depends(db)):
+    """Report readiness only when the configured database can execute a query."""
+    try:
+        session.execute(select(1))
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Database is unavailable")
+    return {"status": "ok", "service": "SympoLab CMS API", "database": "connected"}
 
 LOGIN_RATE_LIMIT = int(os.getenv("LOGIN_RATE_LIMIT", "5"))
 LOGIN_RATE_WINDOW_MINUTES = int(os.getenv("LOGIN_RATE_WINDOW_MINUTES", "15"))
