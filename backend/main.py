@@ -2,6 +2,7 @@ import os, re, shutil, uuid, hmac, hashlib, csv, io, json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import boto3
+from PIL import Image, UnidentifiedImageError
 from typing import Any
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request, status, Response, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -343,10 +344,10 @@ def create_inquiry(request: Request, payload: InquiryCreate, session: Session = 
 @app.post("/api/v1/cms/admin/uploads", status_code=201)
 def upload_image(request: Request, file: UploadFile = File(...), _: str = Depends(current_admin)):
     allowed = {
-        "image/jpeg": (".jpg", lambda b: len(b) >= 3 and list(b[:3]) == [255, 216, 255]),
-        "image/png": (".png", lambda b: len(b) >= 8 and list(b[:8]) == [137, 80, 78, 71, 13, 10, 26, 10]),
-        "image/webp": (".webp", lambda b: len(b) >= 12 and b[:4] == b"RIFF" and b[8:12] == b"WEBP"),
-        "image/gif": (".gif", lambda b: b.startswith((b"GIF87a", b"GIF89a"))),
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+        "image/webp": ".webp",
+        "image/gif": ".gif",
     }
     if file.content_type not in allowed:
         raise HTTPException(415, "Only JPG, PNG, WEBP and GIF images are allowed")
@@ -355,9 +356,20 @@ def upload_image(request: Request, file: UploadFile = File(...), _: str = Depend
         raise HTTPException(400, "The uploaded image is empty")
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "Image exceeds the configured upload size limit")
-    extension, signature_check = allowed[file.content_type]
-    if not signature_check(content):
-        raise HTTPException(415, "The file contents do not match the declared image type")
+    try:
+        with Image.open(io.BytesIO(content)) as image:
+            detected_format = image.format
+            image.verify()
+        expected_format = {
+            "image/jpeg": "JPEG",
+            "image/png": "PNG",
+            "image/webp": "WEBP",
+            "image/gif": "GIF",
+        }[file.content_type]
+        if detected_format != expected_format:
+            raise HTTPException(415, "The file contents do not match the declared image type")
+    except (UnidentifiedImageError, OSError, ValueError):
+        raise HTTPException(415, "The uploaded file is not a valid image")
     name = uuid.uuid4().hex + extension
     if s3_client:
         key = f"uploads/{name}"
