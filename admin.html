@@ -38,6 +38,7 @@
         <div class="records-panel">
           <div class="panel-heading"><div><h2 id="list-title">Content</h2><p class="muted" id="list-description">Manage published website content.</p></div><div class="panel-actions"><button id="export-inquiries" class="secondary" type="button" hidden>Export CSV ↓</button><button id="new-record" class="primary">＋ Add new</button></div></div>
           <div class="record-tools"><label class="record-search"><span class="sr-only">Search records</span><input id="record-search" type="search" placeholder="Search this section…" autocomplete="off"></label><label id="inquiry-filter-wrap" class="filter-label" hidden><span class="sr-only">Filter inquiries by status</span><select id="inquiry-filter"><option value="">All statuses</option><option value="new">New</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="spam">Spam</option></select></label></div>
+          <div id="inquiry-pagination" class="pagination" hidden><button id="inquiry-prev" type="button" class="secondary">← Previous</button><span id="inquiry-page-label" aria-live="polite"></span><button id="inquiry-next" type="button" class="secondary">Next →</button></div>
           <div id="records" class="records"><div class="empty">Choose a section to get started.</div></div>
         </div>
         <div id="editor-panel" class="editor-panel">

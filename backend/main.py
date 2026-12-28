@@ -3,12 +3,12 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import boto3
 from typing import Any
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request, status, Response
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request, status, Response, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt, JWTError
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import create_engine, String, Integer, DateTime, JSON, select
+from sqlalchemy import create_engine, String, Integer, DateTime, JSON, select, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session, sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./sympolab.db").strip()
@@ -224,15 +224,35 @@ def admin_dashboard_summary(_: str = Depends(current_admin), session: Session = 
 
 
 @app.get("/api/v1/cms/admin/{resource}")
-def admin_list(resource: str, status_filter: str | None = None, _: str = Depends(current_admin), session: Session = Depends(db)):
+def admin_list(
+    resource: str,
+    status_filter: str | None = None,
+    page: int = Query(default=1, ge=1),
+    per_page: int = Query(default=25, ge=1, le=100),
+    _: str = Depends(current_admin),
+    session: Session = Depends(db),
+):
     if resource == "inquiries":
         if status_filter and status_filter not in {"new", "in_progress", "completed", "spam"}:
             raise HTTPException(422, "Invalid inquiry status filter")
-        query = select(Inquiry).order_by(Inquiry.created_at.desc())
+        query = select(Inquiry)
+        count_query = select(func.count()).select_from(Inquiry)
         if status_filter:
             query = query.where(Inquiry.status == status_filter)
-        rows = session.scalars(query).all()
-        return [{"id":r.id,"name":r.name,"email":r.email,"phone":r.phone,"service":r.service,"project_details":r.project_details,"status":r.status,"created_at":r.created_at.isoformat()} for r in rows]
+            count_query = count_query.where(Inquiry.status == status_filter)
+        total = session.scalar(count_query) or 0
+        rows = session.scalars(
+            query.order_by(Inquiry.created_at.desc(), Inquiry.id.desc())
+            .offset((page - 1) * per_page)
+            .limit(per_page)
+        ).all()
+        return {
+            "items": [{"id":r.id,"name":r.name,"email":r.email,"phone":r.phone,"service":r.service,"project_details":r.project_details,"status":r.status,"created_at":r.created_at.isoformat()} for r in rows],
+            "total": total,
+            "page": page,
+            "per_page": per_page,
+            "pages": (total + per_page - 1) // per_page,
+        }
     key = normalize_resource(resource)
     rows = session.scalars(select(CMSItem).where(CMSItem.resource==key).order_by(CMSItem.id)).all()
     return [serialize(row) for row in rows]

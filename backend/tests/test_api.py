@@ -138,9 +138,10 @@ def test_contact_inquiry_is_saved_and_visible_only_to_admin(client_and_engine):
         "/api/v1/cms/admin/inquiries", headers=admin_headers(client)
     )
     assert inquiries.status_code == 200
-    assert len(inquiries.json()) == 1
-    assert inquiries.json()[0]["email"] == payload["email"]
-    assert inquiries.json()[0]["status"] == "new"
+    assert inquiries.json()["total"] == 1
+    assert len(inquiries.json()["items"]) == 1
+    assert inquiries.json()["items"][0]["email"] == payload["email"]
+    assert inquiries.json()["items"][0]["status"] == "new"
 
 
 def test_contact_inquiry_validates_email_and_required_details(client_and_engine):
@@ -369,7 +370,7 @@ def test_admin_can_filter_inquiries_by_status(client_and_engine):
         )
         assert response.status_code == 201
     inquiries = client.get("/api/v1/cms/admin/inquiries", headers=headers)
-    completed_id = next(item["id"] for item in inquiries.json() if item["name"] == "Completed message")
+    completed_id = next(item["id"] for item in inquiries.json()["items"] if item["name"] == "Completed message")
     updated = client.patch(
         f"/api/v1/cms/admin/inquiries/{completed_id}",
         headers=headers,
@@ -380,9 +381,9 @@ def test_admin_can_filter_inquiries_by_status(client_and_engine):
     new_only = client.get("/api/v1/cms/admin/inquiries?status_filter=new", headers=headers)
     completed_only = client.get("/api/v1/cms/admin/inquiries?status_filter=completed", headers=headers)
     assert new_only.status_code == 200
-    assert [item["name"] for item in new_only.json()] == ["New message"]
+    assert [item["name"] for item in new_only.json()["items"]] == ["New message"]
     assert completed_only.status_code == 200
-    assert [item["name"] for item in completed_only.json()] == ["Completed message"]
+    assert [item["name"] for item in completed_only.json()["items"]] == ["Completed message"]
 
 
 def test_admin_inquiry_filter_rejects_unknown_status(client_and_engine):
@@ -506,3 +507,56 @@ def test_updating_record_to_another_records_slug_is_rejected_but_own_slug_is_all
 
     assert conflict.status_code == 409
     assert unchanged.status_code == 200
+
+
+
+def test_inquiries_support_status_filtered_pagination(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    for index in range(7):
+        response = client.post(
+            "/api/v1/cms/inquiries",
+            json={
+                "name": f"Visitor {index}",
+                "email": f"visitor{index}@example.com",
+                "service": "Web",
+                "project_details": "Please contact me about a website.",
+            },
+        )
+        assert response.status_code == 201
+
+    first_page = client.get(
+        "/api/v1/cms/admin/inquiries?page=1&per_page=3",
+        headers=headers,
+    )
+    second_page = client.get(
+        "/api/v1/cms/admin/inquiries?page=2&per_page=3",
+        headers=headers,
+    )
+    filtered = client.get(
+        "/api/v1/cms/admin/inquiries?status_filter=new&page=1&per_page=5",
+        headers=headers,
+    )
+
+    assert first_page.status_code == second_page.status_code == filtered.status_code == 200
+    assert first_page.json()["total"] == 7
+    assert first_page.json()["pages"] == 3
+    assert first_page.json()["page"] == 1
+    assert len(first_page.json()["items"]) == 3
+    assert len(second_page.json()["items"]) == 3
+    assert {item["id"] for item in first_page.json()["items"]}.isdisjoint(
+        {item["id"] for item in second_page.json()["items"]}
+    )
+    assert filtered.json()["total"] == 7
+    assert all(item["status"] == "new" for item in filtered.json()["items"])
+
+
+def test_inquiry_pagination_rejects_invalid_bounds(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    assert client.get(
+        "/api/v1/cms/admin/inquiries?page=0", headers=headers
+    ).status_code == 422
+    assert client.get(
+        "/api/v1/cms/admin/inquiries?per_page=101", headers=headers
+    ).status_code == 422
