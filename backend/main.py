@@ -1,6 +1,7 @@
-import os, re, shutil, uuid
+import os, re, shutil, uuid, hmac
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import boto3
 from typing import Any
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,12 +11,26 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import create_engine, String, Integer, DateTime, JSON, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session, sessionmaker
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./sympolab.db")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./sympolab.db").strip()
+# Render and many managed PostgreSQL providers expose postgres:// or postgresql:// URLs.
+# Pin SQLAlchemy to the installed psycopg v3 driver for consistent production startup.
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgres://"):]
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgresql://"): ]
 SECRET_KEY = os.getenv("SECRET_KEY", "CHANGE-ME-BEFORE-DEPLOYMENT")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "720"))
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@sympolab.com")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "ChangeMe123!")
+APP_ENV = os.getenv("APP_ENV", "development").lower()
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", "8388608"))
+S3_BUCKET = os.getenv("S3_BUCKET", "").strip()
+S3_REGION = os.getenv("S3_REGION", "us-east-1").strip()
+S3_ENDPOINT_URL = os.getenv("S3_ENDPOINT_URL", "").strip() or None
+S3_ACCESS_KEY_ID = os.getenv("S3_ACCESS_KEY_ID", "").strip()
+S3_SECRET_ACCESS_KEY = os.getenv("S3_SECRET_ACCESS_KEY", "").strip()
+S3_PUBLIC_BASE_URL = os.getenv("S3_PUBLIC_BASE_URL", "").strip().rstrip("/")
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "uploads"))
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
@@ -44,7 +59,19 @@ class Inquiry(Base):
 Base.metadata.create_all(engine)
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 app = FastAPI(title="SympoLab CMS API", version="1.0.0", description="Content management API for the SympoLab website.")
-origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "*").split(",")]
+origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "*").split(",") if x.strip()]
+if APP_ENV == "production":
+    if len(SECRET_KEY) < 32 or SECRET_KEY == "CHANGE-ME-BEFORE-DEPLOYMENT":
+        raise RuntimeError("Production requires a unique SECRET_KEY of at least 32 characters.")
+    if ADMIN_PASSWORD == "ChangeMe123!" or len(ADMIN_PASSWORD) < 14:
+        raise RuntimeError("Production requires a unique ADMIN_PASSWORD of at least 14 characters.")
+    if DATABASE_URL.startswith("sqlite"):
+        raise RuntimeError("Production requires PostgreSQL; SQLite is development-only.")
+    if not origins or "*" in origins:
+        raise RuntimeError("Production CORS_ORIGINS must list exact trusted frontend origins.")
+if S3_BUCKET and (not S3_ACCESS_KEY_ID or not S3_SECRET_ACCESS_KEY or not S3_PUBLIC_BASE_URL):
+    raise RuntimeError("S3 storage requires access keys and S3_PUBLIC_BASE_URL.")
+s3_client = boto3.client("s3", region_name=S3_REGION, endpoint_url=S3_ENDPOINT_URL, aws_access_key_id=S3_ACCESS_KEY_ID or None, aws_secret_access_key=S3_SECRET_ACCESS_KEY or None) if S3_BUCKET else None
 app.add_middleware(CORSMiddleware, allow_origins=["*"] if "*" in origins else origins, allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 
 def db():
@@ -79,7 +106,6 @@ def health(): return {"status":"ok","service":"SympoLab CMS API"}
 @app.post("/api/v1/auth/login")
 def login(form: OAuth2PasswordRequestForm = Depends()):
     # Compare against the configured password without storing credentials in the database.
-    import hmac
     if form.username.lower() != ADMIN_EMAIL.lower() or not hmac.compare_digest(form.password, ADMIN_PASSWORD):
         raise HTTPException(status_code=401, detail="Incorrect email or password")
     return {"access_token":create_token(ADMIN_EMAIL),"token_type":"bearer"}
@@ -160,12 +186,37 @@ def admin_delete(resource: str, item_id: int, _: str = Depends(current_admin), s
 
 @app.post("/api/v1/cms/admin/uploads", status_code=201)
 def upload_image(request: Request, file: UploadFile = File(...), _: str = Depends(current_admin)):
-    allowed = {"image/jpeg":".jpg","image/png":".png","image/webp":".webp","image/gif":".gif"}
-    if file.content_type not in allowed: raise HTTPException(415, "Only JPG, PNG, WEBP and GIF images are allowed")
-    name = uuid.uuid4().hex + allowed[file.content_type]
-    target = UPLOAD_DIR / name
-    with target.open("wb") as output: shutil.copyfileobj(file.file, output)
-    return {"url":str(request.base_url).rstrip("/")+"/uploads/"+name,"filename":name}
+    allowed = {
+        "image/jpeg": (".jpg", lambda b: len(b) >= 3 and list(b[:3]) == [255, 216, 255]),
+        "image/png": (".png", lambda b: len(b) >= 8 and list(b[:8]) == [137, 80, 78, 71, 13, 10, 26, 10]),
+        "image/webp": (".webp", lambda b: len(b) >= 12 and b[:4] == b"RIFF" and b[8:12] == b"WEBP"),
+        "image/gif": (".gif", lambda b: b.startswith((b"GIF87a", b"GIF89a"))),
+    }
+    if file.content_type not in allowed:
+        raise HTTPException(415, "Only JPG, PNG, WEBP and GIF images are allowed")
+    content = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if not content:
+        raise HTTPException(400, "The uploaded image is empty")
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "Image exceeds the configured upload size limit")
+    extension, signature_check = allowed[file.content_type]
+    if not signature_check(content):
+        raise HTTPException(415, "The file contents do not match the declared image type")
+    name = uuid.uuid4().hex + extension
+    if s3_client:
+        key = f"uploads/{name}"
+        try:
+            s3_client.put_object(Bucket=S3_BUCKET, Key=key, Body=content, ContentType=file.content_type, CacheControl="public, max-age=31536000, immutable")
+        except Exception:
+            raise HTTPException(502, "Image storage is temporarily unavailable")
+        url = f"{S3_PUBLIC_BASE_URL}/{key}"
+    else:
+        if APP_ENV == "production":
+            raise HTTPException(503, "Production image storage is not configured")
+        target = UPLOAD_DIR / name
+        target.write_bytes(content)
+        url = str(request.base_url).rstrip("/") + "/uploads/" + name
+    return {"url": url, "filename": name, "size": len(content)}
 
 from fastapi.staticfiles import StaticFiles
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
