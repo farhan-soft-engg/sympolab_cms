@@ -468,13 +468,14 @@ def admin_list(
             count_query = count_query.where(Inquiry.status == status_filter)
         search_term = (search or "").strip()
         if search_term:
-            pattern = f"%{search_term}%"
+            # Treat SQL LIKE metacharacters as literal visitor-supplied text.
+            pattern = "%" + search_term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
             search_clause = or_(
-                Inquiry.name.ilike(pattern),
-                Inquiry.email.ilike(pattern),
-                Inquiry.phone.ilike(pattern),
-                Inquiry.service.ilike(pattern),
-                Inquiry.project_details.ilike(pattern),
+                Inquiry.name.ilike(pattern, escape="\\"),
+                Inquiry.email.ilike(pattern, escape="\\"),
+                Inquiry.phone.ilike(pattern, escape="\\"),
+                Inquiry.service.ilike(pattern, escape="\\"),
+                Inquiry.project_details.ilike(pattern, escape="\\"),
             )
             query = query.where(search_clause)
             count_query = count_query.where(search_clause)
