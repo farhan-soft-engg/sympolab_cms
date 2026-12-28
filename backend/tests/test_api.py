@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 import main as api
+from seed_data import seed
 
 
 @pytest.fixture()
@@ -189,3 +190,67 @@ def test_public_settings_returns_empty_when_all_contact_settings_are_unpublished
     response = client.get("/api/v1/public/settings")
     assert response.status_code == 200
     assert response.json() == {}
+
+
+def test_seed_data_adds_missing_about_blocks_without_overwriting_existing_content(client_and_engine):
+    _, engine = client_and_engine
+    with Session(engine) as session:
+        session.add(
+            api.CMSItem(
+                resource="blocks",
+                data={
+                    "block_key": "about_who",
+                    "section_key": "about",
+                    "title": "Administrator-edited title",
+                    "is_published": True,
+                },
+            )
+        )
+        session.commit()
+
+        seed(session)
+        seed(session)  # Re-running the seeder must not create duplicates.
+
+        blocks = [
+            row
+            for row in session.scalars(
+                select(api.CMSItem).where(api.CMSItem.resource == "blocks")
+            ).all()
+            if (row.data or {}).get("section_key") == "about"
+        ]
+        by_key = {row.data["block_key"]: row.data for row in blocks}
+
+        assert by_key["about_who"]["title"] == "Administrator-edited title"
+        assert by_key["about_mission"]["title"] == "Make useful technology accessible."
+        assert by_key["about_vision"]["title"] == "A future where technology works for people."
+        assert by_key["about_why_choose_us"]["title"] == "A thoughtful partner from idea to impact."
+        assert len([row for row in blocks if row.data["block_key"] == "about_mission"]) == 1
+
+
+def test_public_projects_only_exposes_published_records_in_display_order(client_and_engine):
+    client, engine = client_and_engine
+    with Session(engine) as session:
+        session.add_all(
+            [
+                api.CMSItem(
+                    resource="projects",
+                    data={"title": "Second Project", "is_published": True, "sort_order": 2},
+                ),
+                api.CMSItem(
+                    resource="projects",
+                    data={"title": "Unpublished Project", "is_published": False, "sort_order": 1},
+                ),
+                api.CMSItem(
+                    resource="projects",
+                    data={"title": "First Project", "is_published": True, "sort_order": 1},
+                ),
+            ]
+        )
+        session.commit()
+
+    response = client.get("/api/v1/public/projects")
+    assert response.status_code == 200
+    assert [item["title"] for item in response.json()] == [
+        "First Project",
+        "Second Project",
+    ]

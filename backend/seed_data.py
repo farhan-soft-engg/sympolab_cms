@@ -28,13 +28,42 @@ SEED = {
   {"block_key":"about_who","section_key":"about","label":"01 / WHO WE ARE","title":"A small team with a thoughtful approach.","description":"We are a growing software team bringing together design thinking and practical engineering to solve meaningful problems. We work closely with clients and treat every project as a partnership.","is_published":True,"sort_order":1},
   {"block_key":"about_philosophy","section_key":"about","label":"02 / OUR PHILOSOPHY","title":"Useful beats complicated.","description":"We believe the best technology feels simple to use, solves a real problem and creates value long after launch.","is_published":True,"sort_order":2},
   {"block_key":"about_engineering","section_key":"about","label":"03 / ENGINEERING MINDSET","title":"Build with care. Think long term.","description":"We value readable code, sensible architecture, security, testing and maintainability, not shortcuts that create tomorrow's problems.","is_published":True,"sort_order":3},
-  {"block_key":"about_technology","section_key":"about","label":"04 / OUR APPROACH TO TECHNOLOGY","title":"Choose the right tool for the job.","description":"We stay curious about modern tools, but technology is never the goal by itself. We choose solutions based on your users, needs and future plans.","is_published":True,"sort_order":4}
+  {"block_key":"about_technology","section_key":"about","label":"04 / OUR APPROACH TO TECHNOLOGY","title":"Choose the right tool for the job.","description":"We stay curious about modern tools, but technology is never the goal by itself. We choose solutions based on your users, needs and future plans.","is_published":True,"sort_order":4},
+  {"block_key":"about_mission","section_key":"about","label":"05 / OUR MISSION","title":"Make useful technology accessible.","description":"Our mission is to turn real-world challenges into thoughtful, dependable digital products that help people and organizations move forward.","is_published":True,"sort_order":5},
+  {"block_key":"about_vision","section_key":"about","label":"06 / OUR VISION","title":"A future where technology works for people.","description":"We aim to be a trusted technology partner known for building human-centered products, dependable systems and lasting relationships.","is_published":True,"sort_order":6},
+  {"block_key":"about_why_choose_us","section_key":"about","label":"07 / WHY CHOOSE US","title":"A thoughtful partner from idea to impact.","description":"You work directly with a team that values clear communication, practical decisions, transparent collaboration and long-term product quality.","is_published":True,"sort_order":7},
  ],
  "sections":[{"section_key":"home","title":"Home","is_published":True,"sort_order":1},{"section_key":"services","title":"Services","is_published":True,"sort_order":2},{"section_key":"process","title":"How We Work","is_published":True,"sort_order":3},{"section_key":"about","title":"About Us","is_published":True,"sort_order":4},{"section_key":"contact","title":"Contact Us","is_published":True,"sort_order":5}]
 }
-with SessionLocal() as db:
+IDENTITY_FIELDS = {
+ "sections": "section_key",
+ "blocks": "block_key",
+ "services": "slug",
+ "process_steps": "no",
+}
+
+def seed(db):
+ """Insert missing starter records without overwriting administrator content."""
  for resource, records in SEED.items():
-  if db.scalar(select(CMSItem.id).where(CMSItem.resource==resource).limit(1)): continue
-  db.add_all([CMSItem(resource=resource,data=item) for item in records])
+  existing = db.scalars(select(CMSItem).where(CMSItem.resource == resource)).all()
+  if resource == "contact_settings" and existing:
+   continue  # This collection is a singleton; never create a competing settings row.
+  identity_field = IDENTITY_FIELDS.get(resource)
+  existing_keys = {
+   (row.data or {}).get(identity_field)
+   for row in existing
+   if identity_field and (row.data or {}).get(identity_field)
+  }
+  for item in records:
+   identity = item.get(identity_field) if identity_field else None
+   if identity is not None and identity in existing_keys:
+    continue
+   db.add(CMSItem(resource=resource, data=item))
+   if identity is not None:
+    existing_keys.add(identity)
  db.commit()
+
+if __name__ == "__main__":
+ with SessionLocal() as db:
+  seed(db)
  print("SympoLab starter content seeded.")
