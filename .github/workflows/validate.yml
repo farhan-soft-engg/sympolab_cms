@@ -21,6 +21,8 @@ jobs:
         run: python -m py_compile backend/main.py backend/seed_data.py
       - name: Run backend API tests
         working-directory: backend
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend
         run: pytest -q
       - name: Check frontend JavaScript syntax
         run: |
