@@ -1,4 +1,4 @@
-import os, re, shutil, uuid, hmac, csv, io, json
+import os, re, shutil, uuid, hmac, hashlib, csv, io, json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import boto3
@@ -55,6 +55,12 @@ class Inquiry(Base):
     project_details: Mapped[str] = mapped_column(String(10000))
     status: Mapped[str] = mapped_column(String(30), default="new")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+class LoginAttempt(Base):
+    __tablename__ = "login_attempts"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64), index=True)
+    attempted_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
 
 # Database schema is managed by Alembic migrations; do not create tables at import time.
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
@@ -103,11 +109,49 @@ class InquiryUpdate(BaseModel):
 @app.get("/api/health")
 def health(): return {"status":"ok","service":"SympoLab CMS API"}
 
+LOGIN_RATE_LIMIT = int(os.getenv("LOGIN_RATE_LIMIT", "5"))
+LOGIN_RATE_WINDOW_MINUTES = int(os.getenv("LOGIN_RATE_WINDOW_MINUTES", "15"))
+
+
+def login_fingerprint(client_ip: str, username: str) -> str:
+    """Hash the client/username pair so raw IP addresses are never stored."""
+    value = f"{client_ip}|{username.strip().lower()}".encode("utf-8")
+    return hmac.new(SECRET_KEY.encode("utf-8"), value, hashlib.sha256).hexdigest()
+
+
 @app.post("/api/v1/auth/login")
-def login(form: OAuth2PasswordRequestForm = Depends()):
+def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), session: Session = Depends(db)):
+    # Rate limits are database-backed so they apply across API workers and restarts.
+    now = datetime.now(timezone.utc)
+    window_start = now - timedelta(minutes=LOGIN_RATE_WINDOW_MINUTES)
+    client_ip = request.client.host if request.client else "unknown"
+    fingerprint = login_fingerprint(client_ip, form.username)
+    session.execute(
+        LoginAttempt.__table__.delete().where(LoginAttempt.attempted_at < window_start)
+    )
+    attempts = session.scalars(
+        select(LoginAttempt).where(
+            LoginAttempt.fingerprint == fingerprint,
+            LoginAttempt.attempted_at >= window_start,
+        ).order_by(LoginAttempt.attempted_at.asc())
+    ).all()
+    if len(attempts) >= LOGIN_RATE_LIMIT:
+        retry_after = max(1, int((attempts[0].attempted_at.replace(tzinfo=timezone.utc) + timedelta(minutes=LOGIN_RATE_WINDOW_MINUTES) - now).total_seconds()))
+        session.commit()
+        raise HTTPException(
+            status_code=429,
+            detail="Too many login attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     # Compare against the configured password without storing credentials in the database.
     if form.username.lower() != ADMIN_EMAIL.lower() or not hmac.compare_digest(form.password, ADMIN_PASSWORD):
+        session.add(LoginAttempt(fingerprint=fingerprint, attempted_at=now))
+        session.commit()
         raise HTTPException(status_code=401, detail="Incorrect email or password")
+
+    session.execute(LoginAttempt.__table__.delete().where(LoginAttempt.fingerprint == fingerprint))
+    session.commit()
     return {"access_token":create_token(ADMIN_EMAIL),"token_type":"bearer"}
 
 def utc_isoformat(value: datetime):
