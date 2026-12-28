@@ -305,3 +305,49 @@ def test_image_upload_enforces_configured_size_limit(client_and_engine, monkeypa
         files={"file": ("large.png", bytes([137, 80, 78, 71, 13, 10, 26, 10, 0]), "image/png")},
     )
     assert response.status_code == 413
+
+
+
+def test_inquiry_csv_export_requires_admin_and_includes_saved_inquiries(client_and_engine):
+    client, _ = client_and_engine
+    assert client.get("/api/v1/cms/admin/inquiries/export.csv").status_code == 401
+
+    client.post(
+        "/api/v1/cms/inquiries",
+        json={
+            "name": "Export Test",
+            "email": "export@example.com",
+            "service": "Web",
+            "project_details": "Please contact me, thanks.",
+        },
+    )
+    response = client.get(
+        "/api/v1/cms/admin/inquiries/export.csv",
+        headers=admin_headers(client),
+    )
+    assert response.status_code == 200
+    assert "text/csv" in response.headers["content-type"]
+    assert "attachment;" in response.headers["content-disposition"]
+    assert "Name,Email,Phone,Service,Project details" in response.text
+    assert "Export Test,export@example.com,,Web," in response.text
+
+
+def test_inquiry_csv_export_neutralizes_spreadsheet_formulas(client_and_engine):
+    client, _ = client_and_engine
+    client.post(
+        "/api/v1/cms/inquiries",
+        json={
+            "name": "=HYPERLINK(\"https://example.com\",\"click\")",
+            "email": "formula@example.com",
+            "service": "+cmd",
+            "project_details": "@SUM(1,2)",
+        },
+    )
+    response = client.get(
+        "/api/v1/cms/admin/inquiries/export.csv",
+        headers=admin_headers(client),
+    )
+    assert response.status_code == 200
+    assert "'=HYPERLINK" in response.text
+    assert "'+cmd" in response.text
+    assert "'@SUM" in response.text
