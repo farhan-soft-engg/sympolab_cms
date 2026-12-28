@@ -450,7 +450,7 @@ def test_general_site_settings_are_managed_and_public_only_when_published(client
 
 
 
-def test_service_and_project_slugs_must_be_unique_case_insensitively(client_and_engine):
+def test_service_and_project_slugs_must_be_unique(client_and_engine):
     client, _ = client_and_engine
     headers = admin_headers(client)
 
@@ -462,7 +462,12 @@ def test_service_and_project_slugs_must_be_unique_case_insensitively(client_and_
     duplicate_service = client.post(
         "/api/v1/cms/admin/services",
         headers=headers,
-        json={"slug": "WEB-DEVELOPMENT", "title": "Another service"},
+        json={"slug": "web-development", "title": "Another service"},
+    )
+    uppercase_service = client.post(
+        "/api/v1/cms/admin/services",
+        headers=headers,
+        json={"slug": "WEB-DEVELOPMENT", "title": "Uppercase slug"},
     )
     project = client.post(
         "/api/v1/cms/admin/projects",
@@ -477,6 +482,7 @@ def test_service_and_project_slugs_must_be_unique_case_insensitively(client_and_
 
     assert service.status_code == 201
     assert duplicate_service.status_code == 409
+    assert uppercase_service.status_code == 422
     assert project.status_code == 201
     assert duplicate_project.status_code == 409
 
