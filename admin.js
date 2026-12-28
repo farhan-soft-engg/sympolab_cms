@@ -37,7 +37,7 @@
     if(!indicator)return;
     indicator.textContent="Checking API…";indicator.className="api-status checking";
     try{
-      const response=await fetch(api.replace(/\\/$/,"")+"/api/health",{cache:"no-store",signal:AbortSignal.timeout(6000)});
+      const response=await fetch(api.replace(/\/$/,"")+"/api/health",{cache:"no-store",signal:AbortSignal.timeout(6000)});
       if(!response.ok)throw new Error("API health check failed");
       const result=await response.json();
       if(result.status!=="ok")throw new Error("API is not ready");
