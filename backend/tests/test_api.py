@@ -351,3 +351,44 @@ def test_inquiry_csv_export_neutralizes_spreadsheet_formulas(client_and_engine):
     assert "'=HYPERLINK" in response.text
     assert "'+cmd" in response.text
     assert "'@SUM" in response.text
+
+
+
+def test_admin_can_filter_inquiries_by_status(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    for name in ("New message", "Completed message"):
+        response = client.post(
+            "/api/v1/cms/inquiries",
+            json={
+                "name": name,
+                "email": "filter@example.com",
+                "service": "Web",
+                "project_details": "Please contact me about this project.",
+            },
+        )
+        assert response.status_code == 201
+    inquiries = client.get("/api/v1/cms/admin/inquiries", headers=headers)
+    completed_id = next(item["id"] for item in inquiries.json() if item["name"] == "Completed message")
+    updated = client.patch(
+        f"/api/v1/cms/admin/inquiries/{completed_id}",
+        headers=headers,
+        json={"status": "completed"},
+    )
+    assert updated.status_code == 200
+
+    new_only = client.get("/api/v1/cms/admin/inquiries?status_filter=new", headers=headers)
+    completed_only = client.get("/api/v1/cms/admin/inquiries?status_filter=completed", headers=headers)
+    assert new_only.status_code == 200
+    assert [item["name"] for item in new_only.json()] == ["New message"]
+    assert completed_only.status_code == 200
+    assert [item["name"] for item in completed_only.json()] == ["Completed message"]
+
+
+def test_admin_inquiry_filter_rejects_unknown_status(client_and_engine):
+    client, _ = client_and_engine
+    response = client.get(
+        "/api/v1/cms/admin/inquiries?status_filter=unknown",
+        headers=admin_headers(client),
+    )
+    assert response.status_code == 422
