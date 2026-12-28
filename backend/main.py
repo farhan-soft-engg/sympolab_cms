@@ -116,7 +116,7 @@ def serialize(item: CMSItem):
 RESOURCE_ALIASES = {"process-steps":"process_steps", "contact-settings":"contact_settings"}
 def normalize_resource(resource: str):
     key = RESOURCE_ALIASES.get(resource, resource.replace("-", "_"))
-    allowed = {"sections","blocks","services","process_steps","team","contact_settings","projects"}
+    allowed = {"sections","blocks","services","process_steps","team","contact_settings","projects","general_settings"}
     if key not in allowed: raise HTTPException(status_code=404, detail="Unknown CMS resource")
     return key
 
@@ -212,7 +212,7 @@ def export_inquiries(_: str = Depends(current_admin), session: Session = Depends
 def admin_dashboard_summary(_: str = Depends(current_admin), session: Session = Depends(db)):
     """Return authenticated content and inquiry counts for the CMS overview."""
     content = {}
-    for resource in ("sections", "blocks", "services", "process_steps", "team", "contact_settings", "projects"):
+    for resource in ("sections", "blocks", "services", "process_steps", "team", "contact_settings", "projects", "general_settings"):
         rows = session.scalars(select(CMSItem).where(CMSItem.resource == resource)).all()
         published = sum(1 for row in rows if (row.data or {}).get("is_published", True))
         content[resource] = {"total": len(rows), "published": published, "draft": len(rows) - published}
