@@ -7,6 +7,7 @@
     ["process-steps","How we work","Workflow steps and ordering"],
     ["team","Team","Team member profiles"],
     ["contact-settings","Contact settings","Public contact and social links"],
+    ["projects","Projects","Portfolio projects and case studies"],
     ["inquiries","Inquiries","Messages submitted by visitors"]
   ];
   const schemas = {
@@ -15,9 +16,10 @@
     services:[["slug","URL slug","text"],["no","Number","text"],["title","Service title","text"],["short_description","Card description","textarea"],["description","Full description","textarea"],["image_url","Service image","image"],["features","Features (one per line)","array"],["technologies","Technologies (one per line)","array"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
     "process-steps":[["no","Step number","text"],["title","Step title","text"],["subtitle","Subtitle","text"],["description","Description","textarea"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
     team:[["name","Full name","text"],["designation","Designation","text"],["bio","Biography","textarea"],["image_url","Profile photo","image"],["linkedin","LinkedIn URL","url"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
-    "contact-settings":[["company_name","Company name","text"],["tagline","Tagline","text"],["email","Email","email"],["phone","Phone","text"],["whatsapp","WhatsApp number / link","text"],["address","Address","textarea"],["map_url","Map URL","url"],["github","GitHub URL","url"],["linkedin","LinkedIn URL","url"],["facebook","Facebook URL","url"],["is_published","Published","boolean"]]
+    "contact-settings":[["company_name","Company name","text"],["tagline","Tagline","text"],["email","Email","email"],["phone","Phone","text"],["whatsapp","WhatsApp number / link","text"],["address","Address","textarea"],["map_url","Map URL","url"],["github","GitHub URL","url"],["linkedin","LinkedIn URL","url"],["facebook","Facebook URL","url"],["is_published","Published","boolean"]],
+    projects:[["slug","URL slug","text"],["title","Project title","text"],["category","Project category","text"],["short_description","Card description","textarea"],["description","Full project description","textarea"],["image_url","Project image","image"],["technologies","Technologies (one per line)","array"],["project_url","Live project URL","url"],["sort_order","Display order","number"],["is_published","Published","boolean"]]
   };
-  let api=localStorage.getItem("sympolab_api")||"http://127.0.0.1:8000", token=sessionStorage.getItem("sympolab_token")||"", current="services", selectedId=null, currentRows=[];
+  let api=window.SYMPOLAB_API||localStorage.getItem("sympolab_api")||"http://127.0.0.1:8000", token=sessionStorage.getItem("sympolab_token")||"", current="services", selectedId=null, currentRows=[];
   const endpoint=p=>api.replace(/\/$/,"")+"/api/v1/cms/"+p;
   const headers=()=>({"Authorization":"Bearer "+token});
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
