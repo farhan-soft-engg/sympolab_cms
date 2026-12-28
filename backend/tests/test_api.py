@@ -1,0 +1,151 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+import main as api
+
+
+@pytest.fixture()
+def client_and_engine():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    api.Base.metadata.create_all(engine)
+
+    def override_db():
+        with Session(engine) as session:
+            yield session
+
+    api.app.dependency_overrides[api.db] = override_db
+    try:
+        with TestClient(api.app) as client:
+            yield client, engine
+    finally:
+        api.app.dependency_overrides.clear()
+        api.Base.metadata.drop_all(engine)
+        engine.dispose()
+
+
+def admin_headers(client: TestClient) -> dict[str, str]:
+    response = client.post(
+        "/api/v1/auth/login",
+        data={"username": api.ADMIN_EMAIL, "password": api.ADMIN_PASSWORD},
+    )
+    assert response.status_code == 200
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def test_health_endpoint(client_and_engine):
+    client, _ = client_and_engine
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+def test_admin_login_accepts_valid_credentials_and_rejects_invalid(client_and_engine):
+    client, _ = client_and_engine
+    valid = client.post(
+        "/api/v1/auth/login",
+        data={"username": api.ADMIN_EMAIL, "password": api.ADMIN_PASSWORD},
+    )
+    invalid = client.post(
+        "/api/v1/auth/login",
+        data={"username": api.ADMIN_EMAIL, "password": "incorrect-password"},
+    )
+    assert valid.status_code == 200
+    assert valid.json()["token_type"] == "bearer"
+    assert invalid.status_code == 401
+
+
+def test_public_content_hides_unpublished_records_and_sorts(client_and_engine):
+    client, engine = client_and_engine
+    with Session(engine) as session:
+        session.add_all(
+            [
+                api.CMSItem(
+                    resource="services",
+                    data={"title": "Second", "is_published": True, "sort_order": 2},
+                ),
+                api.CMSItem(
+                    resource="services",
+                    data={"title": "Hidden", "is_published": False, "sort_order": 1},
+                ),
+                api.CMSItem(
+                    resource="services",
+                    data={"title": "First", "is_published": True, "sort_order": 1},
+                ),
+            ]
+        )
+        session.commit()
+
+    response = client.get("/api/v1/public/services")
+    assert response.status_code == 200
+    assert [item["title"] for item in response.json()] == ["First", "Second"]
+
+
+def test_admin_content_requires_token_and_supports_crud(client_and_engine):
+    client, _ = client_and_engine
+    assert client.get("/api/v1/cms/admin/services").status_code == 401
+
+    headers = admin_headers(client)
+    created = client.post(
+        "/api/v1/cms/admin/services",
+        headers=headers,
+        json={"title": "Website Development", "is_published": True},
+    )
+    assert created.status_code == 201
+    item_id = created.json()["id"]
+
+    listed = client.get("/api/v1/cms/admin/services", headers=headers)
+    assert listed.status_code == 200
+    assert listed.json()[0]["title"] == "Website Development"
+
+    updated = client.patch(
+        f"/api/v1/cms/admin/services/{item_id}",
+        headers=headers,
+        json={"title": "Web App Development"},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["title"] == "Web App Development"
+
+    deleted = client.delete(
+        f"/api/v1/cms/admin/services/{item_id}", headers=headers
+    )
+    assert deleted.status_code == 204
+    assert client.get("/api/v1/cms/admin/services", headers=headers).json() == []
+
+
+def test_contact_inquiry_is_saved_and_visible_only_to_admin(client_and_engine):
+    client, _ = client_and_engine
+    payload = {
+        "name": "Ayesha Rahman",
+        "email": "ayesha@example.com",
+        "phone": "+8801700000000",
+        "service": "Web Application Development",
+        "project_details": "I need a booking platform for my business.",
+    }
+    created = client.post("/api/v1/cms/inquiries", json=payload)
+    assert created.status_code == 201
+    assert created.json()["message"] == "Inquiry received"
+
+    assert client.get("/api/v1/cms/admin/inquiries").status_code == 401
+    inquiries = client.get(
+        "/api/v1/cms/admin/inquiries", headers=admin_headers(client)
+    )
+    assert inquiries.status_code == 200
+    assert len(inquiries.json()) == 1
+    assert inquiries.json()[0]["email"] == payload["email"]
+    assert inquiries.json()[0]["status"] == "new"
+
+
+def test_contact_inquiry_validates_email_and_required_details(client_and_engine):
+    client, _ = client_and_engine
+    response = client.post(
+        "/api/v1/cms/inquiries",
+        json={"name": "A", "email": "not-an-email", "project_details": "Hi"},
+    )
+    assert response.status_code == 422

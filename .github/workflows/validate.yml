@@ -15,8 +15,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Install backend test dependencies
+        run: pip install -r backend/requirements-dev.txt
       - name: Compile backend
         run: python -m py_compile backend/main.py backend/seed_data.py
+      - name: Run backend API tests
+        working-directory: backend
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend
+        run: pytest -q
       - name: Check frontend JavaScript syntax
         run: |
           node --check app.js
