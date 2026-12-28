@@ -683,3 +683,52 @@ def test_cms_content_payload_size_is_limited_on_create_and_update(client_and_eng
         json={"description": "x" * (101 * 1024)},
     )
     assert updated.status_code == 413
+
+
+def test_inquiry_csv_export_respects_status_and_search_filters(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    for name, email, details in (
+        ("New website inquiry", "new@example.com", "Need a company website."),
+        ("Completed app inquiry", "done@example.com", "Need a mobile application."),
+        ("Another new inquiry", "other@example.com", "Need a booking platform."),
+    ):
+        client.post(
+            "/api/v1/cms/inquiries",
+            json={"name": name, "email": email, "service": "Development", "project_details": details},
+        )
+    listed = client.get("/api/v1/cms/admin/inquiries", headers=headers)
+    completed_id = next(
+        item["id"] for item in listed.json()["items"]
+        if item["name"] == "Completed app inquiry"
+    )
+    client.patch(
+        f"/api/v1/cms/admin/inquiries/{completed_id}",
+        headers=headers,
+        json={"status": "completed"},
+    )
+
+    filtered = client.get(
+        "/api/v1/cms/admin/inquiries/export.csv?status_filter=completed&search=mobile",
+        headers=headers,
+    )
+    assert filtered.status_code == 200
+    assert "Completed app inquiry" in filtered.text
+    assert "done@example.com" in filtered.text
+    assert "New website inquiry" not in filtered.text
+    assert "Another new inquiry" not in filtered.text
+
+    invalid = client.get(
+        "/api/v1/cms/admin/inquiries/export.csv?status_filter=unknown",
+        headers=headers,
+    )
+    assert invalid.status_code == 422
+
+
+def test_inquiry_csv_export_rejects_overlong_search(client_and_engine):
+    client, _ = client_and_engine
+    response = client.get(
+        "/api/v1/cms/admin/inquiries/export.csv?search=" + ("x" * 201),
+        headers=admin_headers(client),
+    )
+    assert response.status_code == 422

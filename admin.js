@@ -118,7 +118,14 @@
     const button=$("export-inquiries");
     button.disabled=true;
     try{
-      const response=await fetch(endpoint("admin/inquiries/export.csv"),{headers:headers()});
+      const params=new URLSearchParams();
+      const filter=$("inquiry-filter").value;
+      const search=$("record-search").value.trim();
+      if(filter)params.set("status_filter",filter);
+      if(search)params.set("search",search);
+      const suffix=params.toString()?"?"+params.toString():"";
+      const response=await fetch(endpoint("admin/inquiries/export.csv")+suffix,{headers:headers()});
+      if(response.status===401){expireSession();throw new Error("Your admin session has expired. Please sign in again.");}
       if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.detail||"Could not export inquiries.");}
       const blob=await response.blob();
       const url=URL.createObjectURL(blob);
