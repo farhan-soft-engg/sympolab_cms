@@ -338,6 +338,9 @@ def test_image_upload_rejects_pixel_decode_failure(client_and_engine, monkeypatc
         def __exit__(self, *_):
             return False
 
+        def seek(self, frame):
+            assert frame == 0
+
         def load(self):
             raise OSError("corrupt compressed pixel data")
 
