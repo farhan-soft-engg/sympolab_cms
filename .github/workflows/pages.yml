@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -39,7 +39,7 @@ jobs:
             https://*) ;;
             *) echo "::error::SYMPOLAB_API_URL must use HTTPS."; exit 1 ;;
           esac
-          printf 'window.SYMPOLAB_API = "%s";\n' "${SYMPOLAB_API_URL%/}" > config.js
+          printf 'window.SYMPOLAB_API = "%s";\\n' "${SYMPOLAB_API_URL%/}" > config.js
 
       - name: Prepare static website files
         run: |
