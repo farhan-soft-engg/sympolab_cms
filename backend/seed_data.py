@@ -22,6 +22,14 @@ SEED = {
   {"no":"05","title":"Improve","subtitle":"Launch & updates","description":"After launch, we help monitor, maintain and improve the product as your needs evolve.","is_published":True,"sort_order":5}
  ],
  "contact_settings":[{"company_name":"SympoLab","tagline":"Products. Services. Growth.","email":"sympolab@gmail.com","whatsapp":"","address":"Bangladesh · Working worldwide","github":"https://github.com/Sympolab","linkedin":"https://www.linkedin.com/company/sympolab/home/","is_published":True}],
+ "blocks":[
+  {"block_key":"home_hero","section_key":"home","label":"SOFTWARE DEVELOPMENT & DIGITAL SOLUTIONS","title":"We turn complex ideas into","subtitle":"clear digital experiences.","description":"We design and engineer thoughtful software that helps businesses work smarter, serve people better and move forward with confidence.","is_published":True,"sort_order":0},
+  {"block_key":"about_heading","section_key":"about","title":"We believe good engineering is","subtitle":"a human thing.","is_published":True,"sort_order":0},
+  {"block_key":"about_who","section_key":"about","label":"01 / WHO WE ARE","title":"A small team with a thoughtful approach.","description":"We are a growing software team bringing together design thinking and practical engineering to solve meaningful problems. We work closely with clients and treat every project as a partnership.","is_published":True,"sort_order":1},
+  {"block_key":"about_philosophy","section_key":"about","label":"02 / OUR PHILOSOPHY","title":"Useful beats complicated.","description":"We believe the best technology feels simple to use, solves a real problem and creates value long after launch.","is_published":True,"sort_order":2},
+  {"block_key":"about_engineering","section_key":"about","label":"03 / ENGINEERING MINDSET","title":"Build with care. Think long term.","description":"We value readable code, sensible architecture, security, testing and maintainability, not shortcuts that create tomorrow's problems.","is_published":True,"sort_order":3},
+  {"block_key":"about_technology","section_key":"about","label":"04 / OUR APPROACH TO TECHNOLOGY","title":"Choose the right tool for the job.","description":"We stay curious about modern tools, but technology is never the goal by itself. We choose solutions based on your users, needs and future plans.","is_published":True,"sort_order":4}
+ ],
  "sections":[{"section_key":"home","title":"Home","is_published":True,"sort_order":1},{"section_key":"services","title":"Services","is_published":True,"sort_order":2},{"section_key":"process","title":"How We Work","is_published":True,"sort_order":3},{"section_key":"about","title":"About Us","is_published":True,"sort_order":4},{"section_key":"contact","title":"Contact Us","is_published":True,"sort_order":5}]
 }
 with SessionLocal() as db:
