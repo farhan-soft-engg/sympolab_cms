@@ -7,7 +7,8 @@
     ["process-steps","How we work","Workflow steps and ordering"],
     ["team","Team","Team member profiles"],
     ["contact-settings","Contact settings","Public contact and social links"],
-    ["projects","Projects","Portfolio projects and case studies"],\n    ["general-settings","General Settings","Site identity, branding and SEO defaults"],
+    ["projects","Projects","Portfolio projects and case studies"],
+    ["general-settings","General Settings","Site identity, branding and SEO defaults"],
     ["inquiries","Inquiries","Messages submitted by visitors"]
   ];
   const schemas = {
@@ -17,7 +18,8 @@
     "process-steps":[["no","Step number","text"],["title","Step title","text"],["subtitle","Subtitle","text"],["description","Description","textarea"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
     team:[["name","Full name","text"],["designation","Designation","text"],["bio","Biography","textarea"],["image_url","Profile photo","image"],["linkedin","LinkedIn URL","url"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
     "contact-settings":[["company_name","Company name","text"],["tagline","Tagline","text"],["email","Email","email"],["phone","Phone","text"],["whatsapp","WhatsApp number / link","text"],["address","Address","textarea"],["map_url","Map URL","url"],["github","GitHub URL","url"],["linkedin","LinkedIn URL","url"],["facebook","Facebook URL","url"],["is_published","Published","boolean"]],
-    projects:[["slug","URL slug","text"],["title","Project title","text"],["category","Project category","text"],["short_description","Card description","textarea"],["description","Full project description","textarea"],["image_url","Project image","image"],["technologies","Technologies (one per line)","array"],["project_url","Live project URL","url"],["sort_order","Display order","number"],["is_published","Published","boolean"]],\n    "general-settings":[["site_name","Website name","text"],["tagline","Brand tagline","text"],["logo_url","Logo image","image"],["favicon_url","Favicon URL","url"],["meta_title","Default SEO title","text"],["meta_description","Default SEO description","textarea"],["og_image_url","Social sharing image","image"],["canonical_url","Canonical website URL","url"],["is_published","Published","boolean"]]
+    projects:[["slug","URL slug","text"],["title","Project title","text"],["category","Project category","text"],["short_description","Card description","textarea"],["description","Full project description","textarea"],["image_url","Project image","image"],["technologies","Technologies (one per line)","array"],["project_url","Live project URL","url"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
+    "general-settings":[["site_name","Website name","text"],["tagline","Brand tagline","text"],["logo_url","Logo image","image"],["favicon_url","Favicon URL","url"],["meta_title","Default SEO title","text"],["meta_description","Default SEO description","textarea"],["og_image_url","Social sharing image","image"],["canonical_url","Canonical website URL","url"],["is_published","Published","boolean"]]
   };
   let api=window.SYMPOLAB_API||localStorage.getItem("sympolab_api")||"http://127.0.0.1:8000", token=sessionStorage.getItem("sympolab_token")||"", current="overview", selectedId=null, currentRows=[];
   const endpoint=p=>api.replace(/\/$/,"")+"/api/v1/cms/"+p;
@@ -49,7 +51,8 @@
       indicator.textContent="API offline";indicator.className="api-status offline";
     }
   }
-  function fieldHtml(field,value){const [key,label,type]=field, id="field-"+key, val=type==="array"?(Array.isArray(value)?value.join("\n"):(value||"")):(value??"");
+  function fieldHtml(field,value){const [key,label,type]=field, id="field-"+key, val=type==="array"?(Array.isArray(value)?value.join("
+"):(value||"")):(value??"");
     if(type==="boolean")return '<label class="field-check"><input id="'+id+'" type="checkbox" '+(value!==false?"checked":"")+'> '+esc(label)+'</label>';
     if(type==="textarea"||type==="array")return '<label class="field"><span>'+esc(label)+'</span><textarea id="'+id+'" rows="'+(type==="array"?4:3)+'" '+(type==="array"?'placeholder="Enter one item per line"':'')+'>'+esc(val)+'</textarea></label>';
     const inputType=type==="image"?"url":type;
@@ -121,7 +124,8 @@
   $("records").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;const item=currentRows.find(x=>String(x.id)===b.dataset.id);if(!item)return;selectedId=item.id;renderEditor(item);document.querySelectorAll(".record").forEach(x=>x.classList.toggle("selected",x===b));});
   $("new-record").addEventListener("click",()=>{if(current==="inquiries"){notice("Select an inquiry to update its status.","error");return;}clearEditor();});
   $("editor-form").addEventListener("submit",async e=>{e.preventDefault();try{if(current==="inquiries"){if(!selectedId)throw new Error("Select an inquiry first.");await request("admin/inquiries/"+selectedId,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:$("field-status").value})});}
-    else{const payload={};for(const [key,,type] of schemas[current]||[]){const el=$("field-"+key);if(!el)continue;payload[key]=type==="boolean"?el.checked:type==="number"?(el.value===""?0:Number(el.value)):type==="array"?el.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):el.value.trim();}const path="admin/"+current+(selectedId?"/"+selectedId:"");await request(path,{method:selectedId?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});}
+    else{const payload={};for(const [key,,type] of schemas[current]||[]){const el=$("field-"+key);if(!el)continue;payload[key]=type==="boolean"?el.checked:type==="number"?(el.value===""?0:Number(el.value)):type==="array"?el.value.split(/\r?
+/).map(x=>x.trim()).filter(Boolean):el.value.trim();}const path="admin/"+current+(selectedId?"/"+selectedId:"");await request(path,{method:selectedId?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});}
     notice("Changes saved successfully.");await load(current);
   }catch(err){notice(err.message,"error");}});
   $("delete-record").addEventListener("click",async()=>{if(!selectedId||current==="inquiries")return;if(!confirm("Delete this record permanently?"))return;try{await request("admin/"+current+"/"+selectedId,{method:"DELETE"});notice("Record deleted.");await load(current);}catch(err){notice(err.message,"error");}});
