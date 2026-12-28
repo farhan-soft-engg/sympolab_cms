@@ -643,3 +643,5 @@ textarea { min-height: 120px; }
 
 .hero-cms-image{display:block;width:100%;height:100%;min-height:360px;max-height:560px;object-fit:cover;border:1px solid rgba(143,178,231,.2);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.28)}
 @media(max-width:760px){.hero-cms-image{min-height:260px;max-height:380px;border-radius:14px}}
+
+.process-step-image{display:block;width:100%;max-width:190px;height:96px;object-fit:cover;border:1px solid var(--line);border-radius:6px;margin:0 0 12px}.process-title{min-width:0}@media(max-width:760px){.process-step-image{max-width:100%;height:130px}}
