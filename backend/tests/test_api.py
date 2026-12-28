@@ -323,6 +323,44 @@ def test_image_upload_accepts_valid_png_and_returns_public_url(client_and_engine
     assert (tmp_path / response.json()["filename"]).read_bytes() == png
 
 
+def test_image_upload_rejects_pixel_decode_failure(client_and_engine, monkeypatch):
+    client, _ = client_and_engine
+    png = make_test_image("PNG")
+
+    class CorruptPixelData:
+        format = "PNG"
+        width = 2
+        height = 2
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def load(self):
+            raise OSError("corrupt compressed pixel data")
+
+    monkeypatch.setattr(api.Image, "open", lambda *_args, **_kwargs: CorruptPixelData())
+    response = client.post(
+        "/api/v1/cms/admin/uploads",
+        headers=admin_headers(client),
+        files={"file": ("corrupt.png", png, "image/png")},
+    )
+    assert response.status_code == 415
+
+
+def test_image_upload_rejects_excessive_pixel_dimensions(client_and_engine, monkeypatch):
+    client, _ = client_and_engine
+    monkeypatch.setattr(api, "MAX_IMAGE_PIXELS", 3)
+    response = client.post(
+        "/api/v1/cms/admin/uploads",
+        headers=admin_headers(client),
+        files={"file": ("large.png", make_test_image("PNG"), "image/png")},
+    )
+    assert response.status_code == 415
+
+
 def test_image_upload_rejects_truncated_image_with_valid_signature(client_and_engine):
     client, _ = client_and_engine
     truncated_png = bytes([137, 80, 78, 71, 13, 10, 26, 10])
