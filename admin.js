@@ -102,7 +102,9 @@
     if(filter){$("inquiry-filter").value=filter.dataset.overviewFilter;load("inquiries");}
   });
   $("record-search").addEventListener("input",renderRecords);
-  $("inquiry-filter").addEventListener("change",()=>{if(current==="inquiries"){inquiryPage=1;load(current);}});\n  $("inquiry-prev").addEventListener("click",()=>{if(current==="inquiries"&&inquiryPage>1){inquiryPage--;load(current);}});\n  $("inquiry-next").addEventListener("click",()=>{if(current==="inquiries"&&inquiryPage<inquiryPages){inquiryPage++;load(current);}});
+  $("inquiry-filter").addEventListener("change",()=>{if(current==="inquiries"){inquiryPage=1;load(current);}});
+  $("inquiry-prev").addEventListener("click",()=>{if(current==="inquiries"&&inquiryPage>1){inquiryPage--;load(current);}});
+  $("inquiry-next").addEventListener("click",()=>{if(current==="inquiries"&&inquiryPage<inquiryPages){inquiryPage++;load(current);}});
   $("export-inquiries").addEventListener("click",async()=>{
     const button=$("export-inquiries");
     button.disabled=true;
