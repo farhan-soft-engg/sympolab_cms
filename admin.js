@@ -27,6 +27,25 @@
   async function request(path,options={}){const response=await fetch(endpoint(path),{...options,headers:{...headers(),...(options.headers||{})}});if(response.status===204)return null;const data=await response.json().catch(()=>({detail:"Unexpected server response"}));if(!response.ok)throw new Error(data.detail||"Request failed ("+response.status+")");return data;}
   function label(item){return item.title||item.name||item.section_key||item.company_name||item.email||("Record #"+item.id);}
   function renderNav(){$("resource-nav").innerHTML=resources.map(([key,name])=>'<button type="button" data-resource="'+key+'" class="'+(key===current?"active":"")+'">'+name+'</button>').join("");}
+  function renderRecords(){
+    const query=($("record-search")?.value||"").trim().toLowerCase();
+    const rows=currentRows.filter(item=>!query||Object.values(item).some(value=>(Array.isArray(value)?value.join(" "):String(value??"")).toLowerCase().includes(query)));
+    $("records").innerHTML=rows.length?rows.map(item=>'<button type="button" class="record" data-id="'+item.id+'"><span><strong>'+esc(label(item))+'</strong><small>#'+item.id+' · '+esc(item.is_published===false?"Draft":item.status||"Content")+'</small></span><span class="arrow">→</span></button>').join(""):'<div class="empty">'+(currentRows.length?"No records match your search.":"No records yet. Add your first record.")+'</div>';
+  }
+  async function checkApiStatus(){
+    const indicator=$("api-status");
+    if(!indicator)return;
+    indicator.textContent="Checking API…";indicator.className="api-status checking";
+    try{
+      const response=await fetch(api.replace(/\\/$/,"")+"/api/health",{cache:"no-store",signal:AbortSignal.timeout(6000)});
+      if(!response.ok)throw new Error("API health check failed");
+      const result=await response.json();
+      if(result.status!=="ok")throw new Error("API is not ready");
+      indicator.textContent="API online";indicator.className="api-status online";
+    }catch(_){
+      indicator.textContent="API offline";indicator.className="api-status offline";
+    }
+  }
   function fieldHtml(field,value){const [key,label,type]=field, id="field-"+key, val=type==="array"?(Array.isArray(value)?value.join("\n"):(value||"")):(value??"");
     if(type==="boolean")return '<label class="field-check"><input id="'+id+'" type="checkbox" '+(value!==false?"checked":"")+'> '+esc(label)+'</label>';
     if(type==="textarea"||type==="array")return '<label class="field"><span>'+esc(label)+'</span><textarea id="'+id+'" rows="'+(type==="array"?4:3)+'" '+(type==="array"?'placeholder="Enter one item per line"':'')+'>'+esc(val)+'</textarea></label>';
@@ -44,11 +63,12 @@
   }
   function clearEditor(){selectedId=null;document.querySelectorAll(".record").forEach(x=>x.classList.remove("selected"));renderEditor({});}
   async function load(resource){current=resource;selectedId=null;renderNav();const info=resources.find(x=>x[0]===resource);$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
-    try{currentRows=await request(resource==="inquiries"?"admin/inquiries":"admin/"+resource);$("records").innerHTML=currentRows.length?currentRows.map(item=>'<button type="button" class="record" data-id="'+item.id+'"><span><strong>'+esc(label(item))+'</strong><small>#'+item.id+' · '+esc(item.is_published===false?"Draft":item.status||"Content")+'</small></span><span class="arrow">→</span></button>').join(""):'<div class="empty">No records yet. Add your first record.</div>';}
+    try{currentRows=await request(resource==="inquiries"?"admin/inquiries":"admin/"+resource);renderRecords();}
     catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
   }
-  $("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-error").textContent="";api=$("api-url").value.trim().replace(/\/$/,"");localStorage.setItem("sympolab_api",api);const body=new URLSearchParams({username:$("email").value,password:$("password").value});try{const res=await fetch(api+"/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const data=await res.json();if(!res.ok)throw new Error(data.detail||"Login failed");token=data.access_token;sessionStorage.setItem("sympolab_token",token);$("login-view").hidden=true;$("app-view").hidden=false;renderNav();load(current);}catch(err){$("login-error").textContent=err.message==="Failed to fetch"?"Cannot reach the API. Check the API address and make sure FastAPI is running.":err.message;}});
+  $("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-error").textContent="";api=$("api-url").value.trim().replace(/\/$/,"");localStorage.setItem("sympolab_api",api);const body=new URLSearchParams({username:$("email").value,password:$("password").value});try{const res=await fetch(api+"/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const data=await res.json();if(!res.ok)throw new Error(data.detail||"Login failed");token=data.access_token;sessionStorage.setItem("sympolab_token",token);$("login-view").hidden=true;$("app-view").hidden=false;checkApiStatus();renderNav();load(current);}catch(err){$("login-error").textContent=err.message==="Failed to fetch"?"Cannot reach the API. Check the API address and make sure FastAPI is running.":err.message;}});
   $("resource-nav").addEventListener("click",e=>{const b=e.target.closest("[data-resource]");if(b)load(b.dataset.resource);});
+  $("record-search").addEventListener("input",renderRecords);
   $("records").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;const item=currentRows.find(x=>String(x.id)===b.dataset.id);if(!item)return;selectedId=item.id;renderEditor(item);document.querySelectorAll(".record").forEach(x=>x.classList.toggle("selected",x===b));});
   $("new-record").addEventListener("click",()=>{if(current==="inquiries"){notice("Select an inquiry to update its status.","error");return;}clearEditor();});
   $("editor-form").addEventListener("submit",async e=>{e.preventDefault();try{if(current==="inquiries"){if(!selectedId)throw new Error("Select an inquiry first.");await request("admin/inquiries/"+selectedId,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:$("field-status").value})});}
@@ -58,5 +78,5 @@
   $("delete-record").addEventListener("click",async()=>{if(!selectedId||current==="inquiries")return;if(!confirm("Delete this record permanently?"))return;try{await request("admin/"+current+"/"+selectedId,{method:"DELETE"});notice("Record deleted.");await load(current);}catch(err){notice(err.message,"error");}});
   $("logout").addEventListener("click",()=>{sessionStorage.removeItem("sympolab_token");token="";$("app-view").hidden=true;$("login-view").hidden=false;});
   $("api-url").value=api;
-  if(token){$("login-view").hidden=true;$("app-view").hidden=false;renderNav();load(current);}
+  if(token){$("login-view").hidden=true;$("app-view").hidden=false;checkApiStatus();renderNav();load(current);}
 })();
