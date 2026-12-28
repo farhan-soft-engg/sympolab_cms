@@ -6,7 +6,6 @@ from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt, JWTError
-from passlib.context import CryptContext
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import create_engine, String, Integer, DateTime, JSON, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session, sessionmaker
@@ -43,7 +42,6 @@ class Inquiry(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 Base.metadata.create_all(engine)
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 app = FastAPI(title="SympoLab CMS API", version="1.0.0", description="Content management API for the SympoLab website.")
 origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "*").split(",")]
@@ -80,8 +78,6 @@ def health(): return {"status":"ok","service":"SympoLab CMS API"}
 
 @app.post("/api/v1/auth/login")
 def login(form: OAuth2PasswordRequestForm = Depends()):
-    if form.username.lower() != ADMIN_EMAIL.lower() or not pwd_context.verify(form.password, pwd_context.hash(ADMIN_PASSWORD)) if False else False:
-        pass
     # Compare against the configured password without storing credentials in the database.
     import hmac
     if form.username.lower() != ADMIN_EMAIL.lower() or not hmac.compare_digest(form.password, ADMIN_PASSWORD):
