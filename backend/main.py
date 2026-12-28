@@ -202,8 +202,28 @@ def upload_image(request: Request, file: UploadFile = File(...), _: str = Depend
     return {"url": url, "filename": name, "size": len(content)}
 
 @app.get("/api/v1/cms/admin/inquiries/export.csv")
-def export_inquiries(_: str = Depends(current_admin), session: Session = Depends(db)):
-    rows = session.scalars(select(Inquiry).order_by(Inquiry.created_at.desc())).all()
+def export_inquiries(
+    status_filter: str | None = None,
+    search: str | None = Query(default=None, max_length=200),
+    _: str = Depends(current_admin),
+    session: Session = Depends(db),
+):
+    if status_filter and status_filter not in {"new", "in_progress", "completed", "spam"}:
+        raise HTTPException(422, "Invalid inquiry status filter")
+    query = select(Inquiry)
+    if status_filter:
+        query = query.where(Inquiry.status == status_filter)
+    search_term = (search or "").strip()
+    if search_term:
+        pattern = f"%{search_term}%"
+        query = query.where(or_(
+            Inquiry.name.ilike(pattern),
+            Inquiry.email.ilike(pattern),
+            Inquiry.phone.ilike(pattern),
+            Inquiry.service.ilike(pattern),
+            Inquiry.project_details.ilike(pattern),
+        ))
+    rows = session.scalars(query.order_by(Inquiry.created_at.desc(), Inquiry.id.desc())).all()
     output = io.StringIO(newline="")
     writer = csv.writer(output)
     writer.writerow(["ID", "Name", "Email", "Phone", "Service", "Project details", "Status", "Received at"])
