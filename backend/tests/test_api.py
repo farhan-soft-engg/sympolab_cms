@@ -211,12 +211,13 @@ def test_seed_data_adds_missing_about_blocks_without_overwriting_existing_conten
         seed(session)
         seed(session)  # Re-running the seeder must not create duplicates.
 
-        blocks = session.scalars(
-            select(api.CMSItem).where(
-                api.CMSItem.resource == "blocks",
-                api.CMSItem.data["section_key"].as_string() == "about",
-            )
-        ).all()
+        blocks = [
+            row
+            for row in session.scalars(
+                select(api.CMSItem).where(api.CMSItem.resource == "blocks")
+            ).all()
+            if (row.data or {}).get("section_key") == "about"
+        ]
         by_key = {row.data["block_key"]: row.data for row in blocks}
 
         assert by_key["about_who"]["title"] == "Administrator-edited title"
