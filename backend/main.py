@@ -150,9 +150,12 @@ def public_list(resource: str, session: Session = Depends(db)):
     rows = session.scalars(
         select(CMSItem)
         .where(CMSItem.resource == key, published_content_clause())
-        .order_by(CMSItem.id)
+        .order_by(
+            CMSItem.data["sort_order"].as_integer().asc().nullslast(),
+            CMSItem.id.asc(),
+        )
     ).all()
-    return sorted([serialize(row) for row in rows], key=lambda item: item.get("sort_order", 0))
+    return [serialize(row) for row in rows]
 
 
 @app.get("/api/v1/public/services/{slug}")
