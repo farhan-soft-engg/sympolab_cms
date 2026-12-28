@@ -626,3 +626,37 @@ def test_inquiry_pagination_rejects_invalid_bounds(client_and_engine):
     assert client.get(
         "/api/v1/cms/admin/inquiries?per_page=101", headers=headers
     ).status_code == 422
+
+
+
+def test_service_and_project_slugs_reject_unsafe_url_characters(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    for resource in ("services", "projects"):
+        response = client.post(
+            "/api/v1/cms/admin/" + resource,
+            headers=headers,
+            json={"slug": "Invalid Slug/Path", "title": "Invalid URL"},
+        )
+        assert response.status_code == 422
+
+
+def test_cms_content_payload_size_is_limited_on_create_and_update(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    oversized = {"title": "Large content", "description": "x" * (101 * 1024)}
+    created = client.post(
+        "/api/v1/cms/admin/blocks", headers=headers, json=oversized
+    )
+    assert created.status_code == 413
+
+    normal = client.post(
+        "/api/v1/cms/admin/blocks", headers=headers, json={"title": "Small"}
+    )
+    assert normal.status_code == 201
+    updated = client.patch(
+        "/api/v1/cms/admin/blocks/" + str(normal.json()["id"]),
+        headers=headers,
+        json={"description": "x" * (101 * 1024)},
+    )
+    assert updated.status_code == 413
