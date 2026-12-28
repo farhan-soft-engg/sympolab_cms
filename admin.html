@@ -29,7 +29,7 @@
       <a class="brand" href="./index.html"><span class="brand-mark">S</span><span>SympoLab<small>CONTENT STUDIO</small></span></a>
       <p class="side-label">WORKSPACE</p>
       <nav id="resource-nav" class="resource-nav" aria-label="CMS sections"></nav>
-      <div class="sidebar-bottom"><span class="online-dot"></span> API connected <button id="logout" class="logout">Sign out</button></div>
+      <div class="sidebar-bottom"><span id="api-status" class="api-status checking">Checking API…</span><button id="logout" class="logout">Sign out</button></div>
     </aside>
     <section class="workspace">
       <header class="topbar"><div><p class="eyebrow">WEBSITE MANAGEMENT</p><h1 id="page-title">Overview</h1></div><a class="site-link" href="./index.html" target="_blank" rel="noreferrer">View website ↗</a></header>
@@ -37,6 +37,7 @@
       <section class="content-layout">
         <div class="records-panel">
           <div class="panel-heading"><div><h2 id="list-title">Content</h2><p class="muted" id="list-description">Manage published website content.</p></div><button id="new-record" class="primary">＋ Add new</button></div>
+          <label class="record-search"><span class="sr-only">Search records</span><input id="record-search" type="search" placeholder="Search this section…" autocomplete="off"></label>
           <div id="records" class="records"><div class="empty">Choose a section to get started.</div></div>
         </div>
         <div class="editor-panel">
