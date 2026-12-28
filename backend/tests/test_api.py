@@ -445,3 +445,64 @@ def test_general_site_settings_are_managed_and_public_only_when_published(client
     assert len(public.json()) == 1
     assert public.json()[0]["meta_title"] == "SympoLab | Products. Services. Growth."
     assert client.get("/api/v1/cms/admin/general-settings").status_code == 401
+
+
+
+def test_service_and_project_slugs_must_be_unique_case_insensitively(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+
+    service = client.post(
+        "/api/v1/cms/admin/services",
+        headers=headers,
+        json={"slug": "web-development", "title": "Web Development"},
+    )
+    duplicate_service = client.post(
+        "/api/v1/cms/admin/services",
+        headers=headers,
+        json={"slug": "WEB-DEVELOPMENT", "title": "Another service"},
+    )
+    project = client.post(
+        "/api/v1/cms/admin/projects",
+        headers=headers,
+        json={"slug": "booking-platform", "title": "Booking Platform"},
+    )
+    duplicate_project = client.post(
+        "/api/v1/cms/admin/projects",
+        headers=headers,
+        json={"slug": "booking-platform", "title": "Another project"},
+    )
+
+    assert service.status_code == 201
+    assert duplicate_service.status_code == 409
+    assert project.status_code == 201
+    assert duplicate_project.status_code == 409
+
+
+def test_updating_record_to_another_records_slug_is_rejected_but_own_slug_is_allowed(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    first = client.post(
+        "/api/v1/cms/admin/services",
+        headers=headers,
+        json={"slug": "first-service", "title": "First"},
+    ).json()
+    second = client.post(
+        "/api/v1/cms/admin/services",
+        headers=headers,
+        json={"slug": "second-service", "title": "Second"},
+    ).json()
+
+    conflict = client.patch(
+        f"/api/v1/cms/admin/services/{second['id']}",
+        headers=headers,
+        json={"slug": "first-service"},
+    )
+    unchanged = client.patch(
+        f"/api/v1/cms/admin/services/{first['id']}",
+        headers=headers,
+        json={"slug": "first-service"},
+    )
+
+    assert conflict.status_code == 409
+    assert unchanged.status_code == 200
