@@ -209,9 +209,14 @@ def export_inquiries(_: str = Depends(current_admin), session: Session = Depends
 
 
 @app.get("/api/v1/cms/admin/{resource}")
-def admin_list(resource: str, _: str = Depends(current_admin), session: Session = Depends(db)):
+def admin_list(resource: str, status_filter: str | None = None, _: str = Depends(current_admin), session: Session = Depends(db)):
     if resource == "inquiries":
-        rows = session.scalars(select(Inquiry).order_by(Inquiry.created_at.desc())).all()
+        if status_filter and status_filter not in {"new", "in_progress", "completed", "spam"}:
+            raise HTTPException(422, "Invalid inquiry status filter")
+        query = select(Inquiry).order_by(Inquiry.created_at.desc())
+        if status_filter:
+            query = query.where(Inquiry.status == status_filter)
+        rows = session.scalars(query).all()
         return [{"id":r.id,"name":r.name,"email":r.email,"phone":r.phone,"service":r.service,"project_details":r.project_details,"status":r.status,"created_at":r.created_at.isoformat()} for r in rows]
     key = normalize_resource(resource)
     rows = session.scalars(select(CMSItem).where(CMSItem.resource==key).order_by(CMSItem.id)).all()

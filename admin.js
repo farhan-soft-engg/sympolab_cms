@@ -62,13 +62,14 @@
     $("delete-record").disabled=!selectedId||isInquiry;$("delete-record").hidden=isInquiry;$("save-record").textContent=isInquiry?"Update status":"Save changes";
   }
   function clearEditor(){selectedId=null;document.querySelectorAll(".record").forEach(x=>x.classList.remove("selected"));renderEditor({});}
-  async function load(resource){current=resource;selectedId=null;renderNav();const info=resources.find(x=>x[0]===resource);$("export-inquiries").hidden=resource!=="inquiries";$("new-record").hidden=resource==="inquiries";$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
-    try{currentRows=await request(resource==="inquiries"?"admin/inquiries":"admin/"+resource);renderRecords();}
+  async function load(resource){current=resource;selectedId=null;renderNav();const info=resources.find(x=>x[0]===resource);$("export-inquiries").hidden=resource!=="inquiries";$("new-record").hidden=resource==="inquiries";$("inquiry-filter-wrap").hidden=resource!=="inquiries";$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
+    try{const filter=resource==="inquiries"?$("inquiry-filter").value:"";currentRows=await request(resource==="inquiries"?"admin/inquiries"+(filter?"?status_filter="+encodeURIComponent(filter):""):"admin/"+resource);renderRecords();}
     catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
   }
   $("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-error").textContent="";api=$("api-url").value.trim().replace(/\/$/,"");localStorage.setItem("sympolab_api",api);const body=new URLSearchParams({username:$("email").value,password:$("password").value});try{const res=await fetch(api+"/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const data=await res.json();if(!res.ok)throw new Error(data.detail||"Login failed");token=data.access_token;sessionStorage.setItem("sympolab_token",token);$("login-view").hidden=true;$("app-view").hidden=false;checkApiStatus();renderNav();load(current);}catch(err){$("login-error").textContent=err.message==="Failed to fetch"?"Cannot reach the API. Check the API address and make sure FastAPI is running.":err.message;}});
   $("resource-nav").addEventListener("click",e=>{const b=e.target.closest("[data-resource]");if(b)load(b.dataset.resource);});
   $("record-search").addEventListener("input",renderRecords);
+  $("inquiry-filter").addEventListener("change",()=>{if(current==="inquiries")load(current);});
   $("export-inquiries").addEventListener("click",async()=>{
     const button=$("export-inquiries");
     button.disabled=true;
