@@ -326,7 +326,14 @@ def admin_list(
             "pages": (total + per_page - 1) // per_page,
         }
     key = normalize_resource(resource)
-    rows = session.scalars(select(CMSItem).where(CMSItem.resource==key).order_by(CMSItem.id)).all()
+    rows = session.scalars(
+        select(CMSItem)
+        .where(CMSItem.resource == key)
+        .order_by(
+            CMSItem.data["sort_order"].as_integer().asc().nullslast(),
+            CMSItem.id.asc(),
+        )
+    ).all()
     return [serialize(row) for row in rows]
 
 MAX_CMS_PAYLOAD_BYTES = 100 * 1024
