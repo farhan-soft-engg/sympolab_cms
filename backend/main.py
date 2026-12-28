@@ -229,7 +229,7 @@ def admin_audit_log(
     if search and search.strip():
         term = "%" + search.strip().replace("%", "\\%").replace("_", "\\_") + "%"
         statement = statement.where(
-            AuditLog.actor.ilike(term) | AuditLog.resource.ilike(term)
+            AuditLog.actor.ilike(term) | AuditLog.action.ilike(term) | AuditLog.resource.ilike(term)
         )
     total = session.scalar(select(func.count()).select_from(statement.subquery())) or 0
     rows = session.scalars(
