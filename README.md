@@ -48,14 +48,14 @@ This inserts missing starter records for Services, How We Work, Home and About c
 
 ## Admin dashboard
 
-Open `admin.html` through a local static server or your deployed frontend. Enter the API base URL (for example `http://127.0.0.1:8000`) and sign in using `ADMIN_EMAIL` / `ADMIN_PASSWORD`. The dashboard uses structured forms for Services, How We Work, Team, Sections, Content Blocks and Contact Settings. It supports creating, editing, publishing/unpublishing, ordering and deleting content records. Image fields accept a URL or an uploaded JPG, PNG, WEBP or GIF. Inquiries are listed separately and their status can be updated without editing raw data.
+Open `admin.html` through a local static server or your deployed frontend. Enter the API base URL (for example `http://127.0.0.1:8000`) and sign in using `ADMIN_EMAIL` / `ADMIN_PASSWORD`. The dashboard uses structured forms for Services, How We Work, Team, Sections, Content Blocks, Contact Settings, Projects and General Settings (site identity, logo, favicon and SEO defaults). It supports creating, editing, publishing/unpublishing, ordering and deleting content records. Image fields accept a URL or an uploaded JPG, PNG, WEBP or GIF. Inquiries are listed separately and their status can be updated without editing raw data.
 
 ## API overview
 
 - `POST /api/v1/auth/login`: JWT login (OAuth2 form fields: username, password).
 - `GET /api/v1/public/{resource}`: published public content.
 - `GET /api/v1/public/services/{slug}`: one published service.
-- `GET /api/v1/public/settings`: public contact settings.
+- `GET /api/v1/public/settings`: public contact settings.\n- `GET /api/v1/public/general-settings`: published site identity and SEO defaults.
 - `POST /api/v1/cms/inquiries`: public inquiry submission.
 - `GET /api/v1/cms/admin/{resource}`: protected collection listing.
 - `POST /api/v1/cms/admin/{resource}`: create content.
@@ -63,7 +63,7 @@ Open `admin.html` through a local static server or your deployed frontend. Enter
 - `DELETE /api/v1/cms/admin/{resource}/{id}`: delete content.
 - `POST /api/v1/cms/admin/uploads`: authenticated image upload (JPG, PNG, WEBP, GIF).
 
-Supported CMS collections: `sections`, `blocks`, `services`, `process-steps`, `team`, `contact-settings`, and `projects`. Content records are JSON-backed to keep the content schema flexible while preserving a consistent API.
+Supported CMS collections: `sections`, `blocks`, `services`, `process-steps`, `team`, `contact-settings`, `projects`, and `general-settings`. Content records are JSON-backed to keep the content schema flexible while preserving a consistent API.
 
 ## Deployment notes
 

@@ -413,3 +413,35 @@ def test_admin_dashboard_summary_requires_authentication_and_counts_content(clie
     assert data["content"]["services"] == {"total": 2, "published": 1, "draft": 1}
     assert data["content"]["projects"] == {"total": 1, "published": 1, "draft": 0}
     assert data["content"]["team"] == {"total": 0, "published": 0, "draft": 0}
+
+
+def test_general_site_settings_are_managed_and_public_only_when_published(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    assert client.get("/api/v1/cms/admin/general-settings", headers=headers).status_code == 200
+    created = client.post(
+        "/api/v1/cms/admin/general-settings",
+        headers=headers,
+        json={
+            "site_name": "SympoLab",
+            "tagline": "Products. Services. Growth.",
+            "meta_title": "SympoLab — Digital Products",
+            "meta_description": "Thoughtful software and digital solutions.",
+            "is_published": False,
+        },
+    )
+    assert created.status_code == 201
+    record_id = created.json()["id"]
+    assert client.get("/api/v1/public/general-settings").json() == []
+
+    updated = client.patch(
+        f"/api/v1/cms/admin/general-settings/{record_id}",
+        headers=headers,
+        json={"is_published": True, "meta_title": "SympoLab | Products. Services. Growth."},
+    )
+    assert updated.status_code == 200
+    public = client.get("/api/v1/public/general-settings")
+    assert public.status_code == 200
+    assert len(public.json()) == 1
+    assert public.json()[0]["meta_title"] == "SympoLab | Products. Services. Growth."
+    assert client.get("/api/v1/cms/admin/general-settings").status_code == 401
