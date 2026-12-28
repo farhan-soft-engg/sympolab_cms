@@ -110,3 +110,8 @@ The workflow publishes the frontend/admin files only; the FastAPI API, PostgreSQ
 
 
 The public contact form also includes a visually hidden honeypot field. Ordinary visitors leave it empty; submissions that fill it receive the same success response but are not stored as inquiries. This is a lightweight spam filter, not a replacement for infrastructure-level abuse protection.
+
+
+### API response security headers
+
+The API adds baseline browser security headers (X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, and X-Permitted-Cross-Domain-Policies) to responses. Authentication and admin API responses are marked Cache-Control: no-store and Pragma: no-cache so browsers and intermediary caches do not retain sensitive CMS data. In production, HTTPS requests also receive an HSTS header. The static frontend is hosted separately, so these API headers do not replace configuring suitable security headers on the frontend host.
