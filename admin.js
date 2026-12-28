@@ -19,14 +19,17 @@
     "contact-settings":[["company_name","Company name","text"],["tagline","Tagline","text"],["email","Email","email"],["phone","Phone","text"],["whatsapp","WhatsApp number / link","text"],["address","Address","textarea"],["map_url","Map URL","url"],["github","GitHub URL","url"],["linkedin","LinkedIn URL","url"],["facebook","Facebook URL","url"],["is_published","Published","boolean"]],
     projects:[["slug","URL slug","text"],["title","Project title","text"],["category","Project category","text"],["short_description","Card description","textarea"],["description","Full project description","textarea"],["image_url","Project image","image"],["technologies","Technologies (one per line)","array"],["project_url","Live project URL","url"],["sort_order","Display order","number"],["is_published","Published","boolean"]]
   };
-  let api=window.SYMPOLAB_API||localStorage.getItem("sympolab_api")||"http://127.0.0.1:8000", token=sessionStorage.getItem("sympolab_token")||"", current="services", selectedId=null, currentRows=[];
+  let api=window.SYMPOLAB_API||localStorage.getItem("sympolab_api")||"http://127.0.0.1:8000", token=sessionStorage.getItem("sympolab_token")||"", current="overview", selectedId=null, currentRows=[];
   const endpoint=p=>api.replace(/\/$/,"")+"/api/v1/cms/"+p;
   const headers=()=>({"Authorization":"Bearer "+token});
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function notice(msg,type="success"){$("notice").textContent=msg;$("notice").className="notice show "+type;}
   async function request(path,options={}){const response=await fetch(endpoint(path),{...options,headers:{...headers(),...(options.headers||{})}});if(response.status===204)return null;const data=await response.json().catch(()=>({detail:"Unexpected server response"}));if(!response.ok)throw new Error(data.detail||"Request failed ("+response.status+")");return data;}
   function label(item){return item.title||item.name||item.section_key||item.company_name||item.email||("Record #"+item.id);}
-  function renderNav(){$("resource-nav").innerHTML=resources.map(([key,name])=>'<button type="button" data-resource="'+key+'" class="'+(key===current?"active":"")+'">'+name+'</button>').join("");}
+  function renderNav(){
+    const items=[["overview","Overview"],...resources.map(([key,name])=>[key,name])];
+    $("resource-nav").innerHTML=items.map(([key,name])=>'<button type="button" data-resource="'+key+'" class="'+(key===current?"active":"")+'">'+name+'</button>').join("");
+  }
   function renderRecords(){
     const query=($("record-search")?.value||"").trim().toLowerCase();
     const rows=currentRows.filter(item=>!query||Object.values(item).some(value=>(Array.isArray(value)?value.join(" "):String(value??"")).toLowerCase().includes(query)));
@@ -62,12 +65,40 @@
     $("delete-record").disabled=!selectedId||isInquiry;$("delete-record").hidden=isInquiry;$("save-record").textContent=isInquiry?"Update status":"Save changes";
   }
   function clearEditor(){selectedId=null;document.querySelectorAll(".record").forEach(x=>x.classList.remove("selected"));renderEditor({});}
-  async function load(resource){current=resource;selectedId=null;renderNav();const info=resources.find(x=>x[0]===resource);$("export-inquiries").hidden=resource!=="inquiries";$("new-record").hidden=resource==="inquiries";$("inquiry-filter-wrap").hidden=resource!=="inquiries";$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
+  async function loadOverview(){
+    current="overview";selectedId=null;renderNav();
+    $("page-title").textContent="Dashboard overview";
+    $("list-title").textContent="Website at a glance";
+    $("list-description").textContent="Live content publishing and visitor inquiry statistics.";
+    $("export-inquiries").hidden=true;$("new-record").hidden=true;$("inquiry-filter-wrap").hidden=true;
+    $("record-search").value="";$("record-search").parentElement.hidden=true;
+    $("editor-panel").hidden=true;$("content-layout").classList.add("dashboard-mode");
+    $("records").innerHTML='<div class="empty">Loading dashboard statistics…</div>';
+    try{
+      const data=await request("admin/dashboard/summary");
+      const statuses=[["New",data.inquiries.new,"new"],["In progress",data.inquiries.in_progress,"in_progress"],["Completed",data.inquiries.completed,"completed"],["Spam",data.inquiries.spam,"spam"]];
+      const labels={sections:"Sections",blocks:"Content blocks",services:"Services",process_steps:"How we work",team:"Team",contact_settings:"Contact settings",projects:"Projects"};
+      $("records").innerHTML=
+        '<section class="overview-section"><h3>Visitor inquiries</h3><div class="overview-grid inquiry-stats">'+
+        '<button class="overview-card total-card" data-overview-resource="inquiries"><span>Total inquiries</span><strong>'+Number(data.inquiries.total||0)+'</strong><small>View all messages →</small></button>'+
+        statuses.map(([name,count,status])=>'<button class="overview-card" data-overview-filter="'+status+'"><span>'+name+'</span><strong>'+Number(count||0)+'</strong><small>Filter inquiries →</small></button>').join("")+
+        '</div></section><section class="overview-section"><h3>Website content</h3><div class="overview-grid content-stats">'+
+        Object.entries(data.content||{}).map(([key,count])=>'<button class="overview-card content-card" data-overview-resource="'+key+'"><span>'+labels[key]+'</span><strong>'+Number(count.total||0)+'</strong><small>'+Number(count.published||0)+' published · '+Number(count.draft||0)+' drafts</small><em>Manage content →</em></button>').join("")+
+        '</div></section>';
+    }catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
+  }
+  async function load(resource){if(resource==="overview"){await loadOverview();return;}current=resource;selectedId=null;renderNav();$("editor-panel").hidden=false;$("record-search").parentElement.hidden=false;$("content-layout").classList.remove("dashboard-mode");const info=resources.find(x=>x[0]===resource);$("export-inquiries").hidden=resource!=="inquiries";$("new-record").hidden=resource==="inquiries";$("inquiry-filter-wrap").hidden=resource!=="inquiries";$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
     try{const filter=resource==="inquiries"?$("inquiry-filter").value:"";currentRows=await request(resource==="inquiries"?"admin/inquiries"+(filter?"?status_filter="+encodeURIComponent(filter):""):"admin/"+resource);renderRecords();}
     catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
   }
   $("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-error").textContent="";api=$("api-url").value.trim().replace(/\/$/,"");localStorage.setItem("sympolab_api",api);const body=new URLSearchParams({username:$("email").value,password:$("password").value});try{const res=await fetch(api+"/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const data=await res.json();if(!res.ok)throw new Error(data.detail||"Login failed");token=data.access_token;sessionStorage.setItem("sympolab_token",token);$("login-view").hidden=true;$("app-view").hidden=false;checkApiStatus();renderNav();load(current);}catch(err){$("login-error").textContent=err.message==="Failed to fetch"?"Cannot reach the API. Check the API address and make sure FastAPI is running.":err.message;}});
   $("resource-nav").addEventListener("click",e=>{const b=e.target.closest("[data-resource]");if(b)load(b.dataset.resource);});
+  $("records").addEventListener("click",e=>{
+    const target=e.target.closest("[data-overview-resource]");
+    if(target){load(target.dataset.overviewResource);return;}
+    const filter=e.target.closest("[data-overview-filter]");
+    if(filter){$("inquiry-filter").value=filter.dataset.overviewFilter;load("inquiries");}
+  });
   $("record-search").addEventListener("input",renderRecords);
   $("inquiry-filter").addEventListener("change",()=>{if(current==="inquiries")load(current);});
   $("export-inquiries").addEventListener("click",async()=>{
