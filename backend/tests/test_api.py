@@ -858,3 +858,45 @@ def test_successful_admin_login_clears_failed_attempts(client_and_engine):
     assert valid.status_code == 200
     with Session(engine) as session:
         assert session.scalars(select(api.LoginAttempt)).all() == []
+
+
+
+def test_contact_inquiry_honeypot_silently_discards_automated_submission(client_and_engine):
+    client, engine = client_and_engine
+    response = client.post(
+        "/api/v1/cms/inquiries",
+        json={
+            "name": "Automated Visitor",
+            "email": "bot@example.com",
+            "phone": None,
+            "service": "Development",
+            "project_details": "Please contact me about an automated inquiry.",
+            "website": "https://spam.example",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json() == {"message": "Inquiry received"}
+    with Session(engine) as session:
+        assert session.scalar(select(api.Inquiry).limit(1)) is None
+
+
+def test_contact_inquiry_accepts_empty_honeypot_field(client_and_engine):
+    client, engine = client_and_engine
+    response = client.post(
+        "/api/v1/cms/inquiries",
+        json={
+            "name": "Real Visitor",
+            "email": "real@example.com",
+            "phone": None,
+            "service": "Development",
+            "project_details": "I would like to discuss a real project.",
+            "website": "",
+        },
+    )
+
+    assert response.status_code == 201
+    with Session(engine) as session:
+        saved = session.scalar(select(api.Inquiry).limit(1))
+        assert saved is not None
+        assert saved.email == "real@example.com"
