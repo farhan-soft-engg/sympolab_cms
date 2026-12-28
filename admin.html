@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1730">
+  <title>SympoLab CMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+  <main id="login-view" class="login-shell">
+    <form id="login-form" class="login-card">
+      <div class="brand-mark">S</div>
+      <p class="eyebrow">SYMPOLAB CONTENT STUDIO</p>
+      <h1>Welcome back.</h1>
+      <p class="muted">Sign in to manage your website content.</p>
+      <label>API address<input id="api-url" type="url" value="http://127.0.0.1:8000" required></label>
+      <label>Email<input id="email" type="email" autocomplete="username" required placeholder="admin@example.com"></label>
+      <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary full" type="submit">Sign in <span>→</span></button>
+      <p id="login-error" class="message error" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="app-view" class="app-shell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="./index.html"><span class="brand-mark">S</span><span>SympoLab<small>CONTENT STUDIO</small></span></a>
+      <p class="side-label">WORKSPACE</p>
+      <nav id="resource-nav" class="resource-nav" aria-label="CMS sections"></nav>
+      <div class="sidebar-bottom"><span class="online-dot"></span> API connected <button id="logout" class="logout">Sign out</button></div>
+    </aside>
+    <section class="workspace">
+      <header class="topbar"><div><p class="eyebrow">WEBSITE MANAGEMENT</p><h1 id="page-title">Overview</h1></div><a class="site-link" href="./index.html" target="_blank" rel="noreferrer">View website ↗</a></header>
+      <div id="notice" class="notice" role="status"></div>
+      <section class="content-layout">
+        <div class="records-panel">
+          <div class="panel-heading"><div><h2 id="list-title">Content</h2><p class="muted" id="list-description">Manage published website content.</p></div><button id="new-record" class="primary">＋ Add new</button></div>
+          <div id="records" class="records"><div class="empty">Choose a section to get started.</div></div>
+        </div>
+        <div class="editor-panel">
+          <div class="panel-heading"><div><h2 id="editor-title">Content editor</h2><p class="muted">Edit fields as JSON for this first CMS release.</p></div></div>
+          <form id="editor-form">
+            <label>Record data <textarea id="record-json" spellcheck="false" rows="20" placeholder='{"title":"Example"}'></textarea></label>
+            <p class="editor-help">For a new record, enter its fields. For an existing record, edit the loaded JSON and save.</p>
+            <div class="editor-actions"><button id="delete-record" class="danger" type="button" disabled>Delete</button><button class="primary" type="submit">Save changes</button></div>
+          </form>
+        </div>
+      </section>
+    </section>
+  </div>
+  <script src="./admin.js" defer></script>
+</body>
+</html>
