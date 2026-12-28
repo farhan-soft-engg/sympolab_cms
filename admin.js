@@ -9,7 +9,8 @@
     ["contact-settings","Contact settings","Public contact and social links"],
     ["projects","Projects","Portfolio projects and case studies"],
     ["general-settings","General Settings","Site identity, branding and SEO defaults"],
-    ["inquiries","Inquiries","Messages submitted by visitors"]
+    ["inquiries","Inquiries","Messages submitted by visitors"],
+    ["audit-log","Audit log","Administrator activity and change history"]
   ];
   const schemas = {
     sections:[["section_key","Section key","text"],["title","Display title","text"],["description","Description","textarea"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
@@ -45,7 +46,9 @@
     $("records").innerHTML=rows.length?rows.map(item=>{
       const meta=current==="inquiries"
         ? "#"+item.id+" · "+(item.service||"General inquiry")+" · "+(formatDate(item.created_at)||"Date unavailable")+" · "+(item.status||"new")
-        : "#"+item.id+" · "+(item.is_published===false?"Draft":item.status||"Content");
+        : current==="audit-log"
+          ? "#"+item.id+" · "+(item.actor||"Administrator")+" · "+(item.action||"change")+" · "+(item.resource||"")
+          : "#"+item.id+" · "+(item.is_published===false?"Draft":item.status||"Content");
       return '<button type="button" class="record" data-id="'+item.id+'"><span><strong>'+esc(label(item))+'</strong><small>'+esc(meta)+'</small></span><span class="arrow">→</span></button>';
     }).join(""):'<div class="empty">'+(currentRows.length?"No records match your search.":"No records yet. Add your first record.")+'</div>';
   }
@@ -69,10 +72,13 @@
     const inputType=type==="image"?"url":type;
     return '<label class="field"><span>'+esc(label)+'</span><div class="field-inline"><input id="'+id+'" type="'+inputType+'" value="'+esc(val)+'" '+(type==="image"?'placeholder="https://… or upload an image"':'')+'>'+ (type==="image"?'<input class="file-input" id="upload-'+key+'" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Upload '+esc(label)+'">':'')+'</div>'+(type==="image"?'<small class="field-hint">Paste an image URL or choose a file to upload.</small><img class="image-preview" id="preview-'+key+'" src="'+esc(val)+'" alt="" '+(val?'':'hidden')+'><button class="image-clear" type="button" data-image-clear="'+key+'" '+(val?'':'hidden')+'>Remove image</button>':'')+'</label>';
   }
-  function renderEditor(item={}){const isInquiry=current==="inquiries",schema=schemas[current]||[];
+  function renderEditor(item={}){const isInquiry=current==="inquiries",isAuditLog=current==="audit-log",schema=schemas[current]||[];
     $("editor-title").textContent=selectedId?"Edit "+label(item):(isInquiry?"Inquiry details":"New "+(resources.find(x=>x[0]===current)?.[1]||"record"));
     $("editor-description").textContent=isInquiry?"Review the visitor's message and update its status.":"Update the fields below, then save your changes.";
-    if(isInquiry){
+    if(isAuditLog){
+      $("editor-fields").innerHTML='<div class="detail-read audit-detail"><b>'+esc((item.action||"").toUpperCase())+' · '+esc(item.resource||"")+'</b><span>Event #'+esc(item.id)+'</span><span>Administrator: '+esc(item.actor||"Unknown")+'</span><span>Record ID: '+esc(item.record_id??"—")+'</span><span>Timestamp: '+esc(formatDate(item.created_at)||"Date unavailable")+'</span><p>This audit entry stores change metadata only. It does not contain the edited content or visitor message.</p></div>';
+    }
+    else if(isInquiry){
       const email=String(item.email||"");
       const phone=String(item.phone||"");
       const phoneLink=phone.replace(/[^+0-9]/g,"");
@@ -90,7 +96,7 @@
     else {$("editor-fields").innerHTML=schema.map(f=>fieldHtml(f,item[f[0]])).join("")||'<p class="muted">Add fields to this content record using the structured editor.</p>';
       schema.filter(f=>f[2]==="image").forEach(f=>{const input=$("field-"+f[0]),preview=$("preview-"+f[0]),file=$("upload-"+f[0]),clear=$("editor-fields").querySelector('[data-image-clear="'+f[0]+'"]');input.addEventListener("input",()=>{preview.src=input.value;preview.hidden=!input.value;if(clear)clear.hidden=!input.value;});if(clear)clear.addEventListener("click",()=>{input.value="";preview.removeAttribute("src");preview.hidden=true;clear.hidden=true;input.dispatchEvent(new Event("change",{bubbles:true}));});file.addEventListener("change",async()=>{const chosen=file.files[0];if(!chosen)return;const form=new FormData();form.append("file",chosen);try{notice("Uploading image…");const result=await request("admin/uploads",{method:"POST",body:form});input.value=result.url;preview.src=result.url;preview.hidden=false;if(clear)clear.hidden=false;notice("Image uploaded. Save the record to apply it.");}catch(err){notice(err.message,"error");}finally{file.value="";}});});
     }
-    $("delete-record").disabled=!selectedId||isInquiry;$("delete-record").hidden=isInquiry;$("save-record").textContent=isInquiry?"Update status":"Save changes";
+    $("delete-record").disabled=!selectedId||isInquiry||isAuditLog;$("delete-record").hidden=isInquiry||isAuditLog;$("save-record").textContent=isInquiry?"Update status":"Save changes";$("save-record").hidden=isAuditLog;
   }
   function clearEditor(){selectedId=null;document.querySelectorAll(".record").forEach(x=>x.classList.remove("selected"));renderEditor({});}
   async function loadOverview(){
@@ -115,8 +121,8 @@
         '</div></section>';
     }catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
   }
-  async function load(resource){if(resource==="overview"){await loadOverview();return;}current=resource;selectedId=null;renderNav();$("editor-panel").hidden=false;$("record-search").parentElement.hidden=false;$("record-search").placeholder=resource==="inquiries"?"Search all inquiries…":"Search this section…";if(resource!=="inquiries"){$("record-search").value="";inquirySearch="";if(inquirySearchTimer)clearTimeout(inquirySearchTimer);}$("content-layout").classList.remove("dashboard-mode");const info=resources.find(x=>x[0]===resource);$("export-inquiries").hidden=resource!=="inquiries";$("new-record").hidden=resource==="inquiries";$("inquiry-filter-wrap").hidden=resource!=="inquiries";$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
-    try{const filter=resource==="inquiries"?$("inquiry-filter").value:"";if(resource==="inquiries"){const params=new URLSearchParams({page:String(inquiryPage),per_page:"25"});if(filter)params.set("status_filter",filter);if(inquirySearch)params.set("search",inquirySearch);const result=await request("admin/inquiries?"+params.toString());currentRows=result.items;inquiryPage=result.page;inquiryPages=Math.max(1,result.pages);inquiryTotal=result.total;$("inquiry-pagination").hidden=false;$("inquiry-page-label").textContent="Page "+inquiryPage+" of "+inquiryPages+" · "+inquiryTotal+" inquiries";$("inquiry-prev").disabled=inquiryPage<=1;$("inquiry-next").disabled=inquiryPage>=inquiryPages;}else{currentRows=await request("admin/"+resource);$("inquiry-pagination").hidden=true;}renderRecords();}
+  async function load(resource){if(resource==="overview"){await loadOverview();return;}current=resource;selectedId=null;renderNav();$("editor-panel").hidden=false;$("record-search").parentElement.hidden=false;$("record-search").placeholder=resource==="inquiries"?"Search all inquiries…":"Search this section…";if(resource!=="inquiries"){$("record-search").value="";inquirySearch="";if(inquirySearchTimer)clearTimeout(inquirySearchTimer);}$("content-layout").classList.remove("dashboard-mode");const info=resources.find(x=>x[0]===resource);$("export-inquiries").hidden=resource!=="inquiries";$("new-record").hidden=resource==="inquiries"||resource==="audit-log";$("inquiry-filter-wrap").hidden=resource!=="inquiries";$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
+    try{const filter=resource==="inquiries"?$("inquiry-filter").value:"";if(resource==="inquiries"||resource==="audit-log"){const params=new URLSearchParams({page:String(inquiryPage),per_page:"25"});if(resource==="inquiries"){if(filter)params.set("status_filter",filter);if(inquirySearch)params.set("search",inquirySearch);}const result=await request("admin/"+(resource==="audit-log"?"audit-log":"inquiries")+"?"+params.toString());currentRows=result.items;inquiryPage=result.page;inquiryPages=Math.max(1,result.pages);inquiryTotal=result.total;$("inquiry-pagination").hidden=false;$("inquiry-page-label").textContent="Page "+inquiryPage+" of "+inquiryPages+" · "+inquiryTotal+(resource==="audit-log"?" events":" inquiries");$("inquiry-prev").disabled=inquiryPage<=1;$("inquiry-next").disabled=inquiryPage>=inquiryPages;}else{currentRows=await request("admin/"+resource);$("inquiry-pagination").hidden=true;}renderRecords();}
     catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
   }
   $("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-error").textContent="";api=$("api-url").value.trim().replace(/\/$/,"");localStorage.setItem("sympolab_api",api);const body=new URLSearchParams({username:$("email").value,password:$("password").value});try{const res=await fetch(api+"/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const data=await res.json();if(!res.ok)throw new Error(data.detail||"Login failed");token=data.access_token;sessionStorage.setItem("sympolab_token",token);$("login-view").hidden=true;$("app-view").hidden=false;checkApiStatus();renderNav();load(current);}catch(err){$("login-error").textContent=err.message==="Failed to fetch"?"Cannot reach the API. Check the API address and make sure FastAPI is running.":err.message;}});
@@ -128,7 +134,7 @@
     if(filter){$("inquiry-filter").value=filter.dataset.overviewFilter;load("inquiries");}
   });
   $("record-search").addEventListener("input",()=>{
-    if(current!=="inquiries"){renderRecords();return;}
+    if(current==="audit-log"){renderRecords();return;}if(current!=="inquiries"){renderRecords();return;}
     if(inquirySearchTimer)clearTimeout(inquirySearchTimer);
     inquirySearchTimer=setTimeout(()=>{
       inquirySearch=$("record-search").value.trim();
@@ -165,7 +171,7 @@
 
   $("records").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;const item=currentRows.find(x=>String(x.id)===b.dataset.id);if(!item)return;selectedId=item.id;renderEditor(item);document.querySelectorAll(".record").forEach(x=>x.classList.toggle("selected",x===b));});
   $("new-record").addEventListener("click",()=>{if(current==="inquiries"){notice("Select an inquiry to update its status.","error");return;}clearEditor();});
-  $("editor-form").addEventListener("submit",async e=>{e.preventDefault();try{if(current==="inquiries"){if(!selectedId)throw new Error("Select an inquiry first.");await request("admin/inquiries/"+selectedId,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:$("field-status").value})});}
+  $("editor-form").addEventListener("submit",async e=>{e.preventDefault();try{if(current==="audit-log")throw new Error("Audit log entries are read-only.");if(current==="inquiries"){if(!selectedId)throw new Error("Select an inquiry first.");await request("admin/inquiries/"+selectedId,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:$("field-status").value})});}
     else{const payload={};for(const [key,,type] of schemas[current]||[]){const el=$("field-"+key);if(!el)continue;payload[key]=type==="boolean"?el.checked:type==="number"?(el.value===""?0:Number(el.value)):type==="array"?el.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):el.value.trim();}const path="admin/"+current+(selectedId?"/"+selectedId:"");await request(path,{method:selectedId?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});}
     notice("Changes saved successfully.");await load(current);
   }catch(err){notice(err.message,"error");}});
