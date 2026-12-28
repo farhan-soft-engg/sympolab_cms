@@ -208,12 +208,25 @@ def record_audit(session: Session, actor: str, action: str, resource: str, recor
 def admin_audit_log(
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=25, ge=1, le=100),
+    action: str | None = Query(default=None, max_length=32),
+    resource: str | None = Query(default=None, max_length=64),
+    search: str | None = Query(default=None, max_length=200),
     _: str = Depends(current_admin),
     session: Session = Depends(db),
 ):
-    total = session.scalar(select(func.count(AuditLog.id))) or 0
+    statement = select(AuditLog)
+    if action:
+        statement = statement.where(AuditLog.action == action.strip().lower())
+    if resource:
+        statement = statement.where(AuditLog.resource == resource.strip().lower())
+    if search and search.strip():
+        term = "%" + search.strip().replace("%", "\\%").replace("_", "\\_") + "%"
+        statement = statement.where(
+            AuditLog.actor.ilike(term) | AuditLog.resource.ilike(term)
+        )
+    total = session.scalar(select(func.count()).select_from(statement.subquery())) or 0
     rows = session.scalars(
-        select(AuditLog).order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+        statement.order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
         .offset((page - 1) * per_page).limit(per_page)
     ).all()
     return {
