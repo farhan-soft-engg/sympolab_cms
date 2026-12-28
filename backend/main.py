@@ -2,7 +2,7 @@ import os, re, shutil, uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, status
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt, JWTError
@@ -159,13 +159,13 @@ def admin_delete(resource: str, item_id: int, _: str = Depends(current_admin), s
     session.delete(row); session.commit()
 
 @app.post("/api/v1/cms/admin/uploads", status_code=201)
-def upload_image(file: UploadFile = File(...), _: str = Depends(current_admin)):
+def upload_image(request: Request, file: UploadFile = File(...), _: str = Depends(current_admin)):
     allowed = {"image/jpeg":".jpg","image/png":".png","image/webp":".webp","image/gif":".gif"}
     if file.content_type not in allowed: raise HTTPException(415, "Only JPG, PNG, WEBP and GIF images are allowed")
     name = uuid.uuid4().hex + allowed[file.content_type]
     target = UPLOAD_DIR / name
     with target.open("wb") as output: shutil.copyfileobj(file.file, output)
-    return {"url":"/uploads/"+name,"filename":name}
+    return {"url":str(request.base_url).rstrip("/")+"/uploads/"+name,"filename":name}
 
 from fastapi.staticfiles import StaticFiles
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
