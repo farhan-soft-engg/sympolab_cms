@@ -90,3 +90,18 @@ A starter Render Blueprint is included at `render.yaml`. It defines the Docker-b
 7. Run `python seed_data.py` against the production database once, using the same `DATABASE_URL` and production dependencies, to add starter content. Replace all sample text and contact details before publishing.
 
 **Cost and account note:** review Render's current pricing and database retention limits before provisioning. This repository change only prepares deployment configuration; it does not create Render resources, purchase a plan, configure your secrets, or publish a live API.
+
+
+## GitHub Pages frontend deployment
+
+The workflow at `.github/workflows/pages.yml` publishes the static website and admin dashboard from the repository root after changes reach `main` (or when manually triggered). It deliberately refuses to deploy until a production API URL is configured, so the published site is not silently left pointing at localhost.
+
+After the API is deployed:
+
+1. In GitHub, open **Settings → Secrets and variables → Actions → Variables** for this repository.
+2. Create a repository variable named `SYMPOLAB_API_URL` with the API's HTTPS origin only, for example `https://your-api-service.onrender.com` (no trailing path required).
+3. Open **Settings → Pages** and set the build/deployment source to **GitHub Actions**.
+4. Merge the deployment workflow to `main`. Each subsequent push to `main` deploys the website; you can also run **Deploy SympoLab website to GitHub Pages** manually from the Actions tab.
+5. Set the backend `CORS_ORIGINS` to the exact Pages origin, such as `https://farhan-soft-engg.github.io`. CORS origins do not include the repository path.
+
+The workflow publishes the frontend/admin files only; the FastAPI API, PostgreSQL database and image object storage remain separate services. The first Pages deployment requires the API URL variable and GitHub Pages Actions source to be configured.
