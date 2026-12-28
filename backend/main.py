@@ -60,6 +60,11 @@ class LoginAttempt(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     fingerprint: Mapped[str] = mapped_column(String(64), index=True)
     attempted_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+class InquiryAttempt(Base):
+    __tablename__ = "inquiry_attempts"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64), index=True)
+    attempted_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
 
 # Database schema is managed by Alembic migrations; do not create tables at import time.
@@ -112,6 +117,8 @@ def health(): return {"status":"ok","service":"SympoLab CMS API"}
 
 LOGIN_RATE_LIMIT = int(os.getenv("LOGIN_RATE_LIMIT", "5"))
 LOGIN_RATE_WINDOW_MINUTES = int(os.getenv("LOGIN_RATE_WINDOW_MINUTES", "15"))
+INQUIRY_RATE_LIMIT = int(os.getenv("INQUIRY_RATE_LIMIT", "5"))
+INQUIRY_RATE_WINDOW_MINUTES = int(os.getenv("INQUIRY_RATE_WINDOW_MINUTES", "15"))
 
 
 def login_fingerprint(client_ip: str, username: str) -> str:
@@ -217,14 +224,44 @@ def public_service(slug: str, session: Session = Depends(db)):
     raise HTTPException(status_code=404, detail="Service not found")
 
 @app.post("/api/v1/cms/inquiries", status_code=201)
-def create_inquiry(payload: InquiryCreate, session: Session = Depends(db)):
+def create_inquiry(request: Request, payload: InquiryCreate, session: Session = Depends(db)):
+    # Rate-limit by a keyed client-IP fingerprint; raw IP addresses are never persisted.
+    now = datetime.now(timezone.utc)
+    window_start = now - timedelta(minutes=INQUIRY_RATE_WINDOW_MINUTES)
+    client_ip = request.client.host if request.client else "unknown"
+    fingerprint = login_fingerprint(client_ip, "public-contact-form")
+    session.execute(
+        InquiryAttempt.__table__.delete().where(InquiryAttempt.attempted_at < window_start)
+    )
+    attempts = session.scalars(
+        select(InquiryAttempt).where(
+            InquiryAttempt.fingerprint == fingerprint,
+            InquiryAttempt.attempted_at >= window_start,
+        ).order_by(InquiryAttempt.attempted_at.asc())
+    ).all()
+    if len(attempts) >= INQUIRY_RATE_LIMIT:
+        first_attempt = attempts[0].attempted_at
+        if first_attempt.tzinfo is None:
+            first_attempt = first_attempt.replace(tzinfo=timezone.utc)
+        retry_after = max(1, int((first_attempt + timedelta(minutes=INQUIRY_RATE_WINDOW_MINUTES) - now).total_seconds()))
+        session.commit()
+        raise HTTPException(
+            status_code=429,
+            detail="Too many inquiries. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    session.add(InquiryAttempt(fingerprint=fingerprint, attempted_at=now))
     # The frontend's visually hidden website field catches basic automated form fillers.
     # Return the normal success response without storing submissions that fill it.
     if payload.website.strip():
+        session.commit()
         return {"message": "Inquiry received"}
     data = payload.model_dump(exclude={"website"})
     row = Inquiry(**data)
-    session.add(row); session.commit(); session.refresh(row)
+    session.add(row)
+    session.commit()
+    session.refresh(row)
     return {"id":row.id,"message":"Inquiry received"}
 
 @app.post("/api/v1/cms/admin/uploads", status_code=201)
