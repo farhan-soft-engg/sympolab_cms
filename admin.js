@@ -142,7 +142,9 @@
       load("inquiries");
     },300);
   });
-  $("inquiry-filter").addEventListener("change",()=>{if(current==="inquiries"){inquiryPage=1;load(current);}});\n  $("audit-action-filter").addEventListener("change",()=>{if(current==="audit-log"){inquiryPage=1;load(current);}});\n  $("audit-resource-filter").addEventListener("change",()=>{if(current==="audit-log"){inquiryPage=1;load(current);}});
+  $("inquiry-filter").addEventListener("change",()=>{if(current==="inquiries"){inquiryPage=1;load(current);}});
+  $("audit-action-filter").addEventListener("change",()=>{if(current==="audit-log"){inquiryPage=1;load(current);}});
+  $("audit-resource-filter").addEventListener("change",()=>{if(current==="audit-log"){inquiryPage=1;load(current);}});
   $("inquiry-prev").addEventListener("click",()=>{if((current==="inquiries"||current==="audit-log")&&inquiryPage>1){inquiryPage--;load(current);}});
   $("inquiry-next").addEventListener("click",()=>{if((current==="inquiries"||current==="audit-log")&&inquiryPage<inquiryPages){inquiryPage++;load(current);}});
   $("export-inquiries").addEventListener("click",async()=>{
