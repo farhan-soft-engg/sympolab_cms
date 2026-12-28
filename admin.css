@@ -46,3 +46,25 @@
   .editor-actions { flex-wrap: wrap; }
   .editor-actions > button { flex: 1; }
 }
+
+
+/* Structured CMS editor */
+.editor-fields{display:grid;gap:15px}
+.field{display:grid;gap:7px;font-size:12px;font-weight:700;color:#263854}
+.field>span{display:block}
+.field input,.field textarea,.field select{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:#fbfcfe;color:#182b48;font:500 13px "DM Sans",sans-serif;outline:none}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#6b9de8;box-shadow:0 0 0 3px #dceaff}
+.field textarea{resize:vertical;min-height:86px;line-height:1.55}
+.field-inline{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.field-inline input[type=url]{flex:1}
+.file-input{max-width:175px;font-size:11px!important;padding:7px!important}
+.field-hint{font-size:10px;color:var(--muted);font-weight:400}
+.image-preview{display:block;max-width:100%;width:auto;max-height:150px;object-fit:contain;border:1px solid var(--line);border-radius:9px;background:#f5f8fc;padding:5px}
+.field-check{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:12px;font-weight:700;color:#263854}
+.field-check input{width:17px;height:17px;accent-color:#1765c1}
+.detail-read{display:grid;gap:10px;font-size:13px;color:#31435d;overflow-wrap:anywhere}
+.detail-read b{font:700 18px "Space Grotesk"}
+.detail-read p{white-space:pre-wrap;line-height:1.7;background:#f6f8fb;padding:14px;border-radius:9px}
+.detail-read label{margin-top:8px}
+.editor-panel .panel-heading p{font-size:11px}
+@media(max-width:700px){.field-inline{align-items:stretch}.file-input{max-width:100%;width:100%}.editor-fields{gap:13px}}
