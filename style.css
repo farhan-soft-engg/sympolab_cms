@@ -610,3 +610,18 @@ textarea { min-height: 120px; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* CMS-managed team profiles */
+.team-section{padding-top:12px;padding-bottom:72px}
+.team-heading{margin-bottom:24px}
+.team-heading h3{font:700 clamp(24px,3vw,34px) "Space Grotesk",sans-serif;letter-spacing:-.04em;margin:8px 0 0;color:#10213d}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.team-card{min-width:0;padding:18px;border:1px solid #e5ebf3;border-radius:15px;background:#fff;box-shadow:0 12px 30px rgba(20,42,75,.045)}
+.team-photo{width:100%;aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:linear-gradient(135deg,#e9f5ff,#f2f5fb);display:grid;place-items:center;margin-bottom:14px}
+.team-photo img{width:100%;height:100%;object-fit:cover}
+.team-photo span{font:700 40px "Space Grotesk";color:#1675ba}
+.team-card h4{font:700 16px "Space Grotesk";margin:0 0 5px;color:#142542}
+.team-card p{font-size:12px;font-weight:700;color:#1680b7;margin:0 0 9px}
+.team-card small{display:block;font-size:11px;line-height:1.6;color:#65738a}
+.team-card>a{display:inline-flex;align-items:center;gap:4px;margin-top:12px;font-size:11px;font-weight:700;color:#1767b2;text-decoration:none}
