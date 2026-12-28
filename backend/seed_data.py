@@ -23,6 +23,7 @@ SEED = {
  ],
  "contact_settings":[{"company_name":"SympoLab","tagline":"Products. Services. Growth.","email":"sympolab@gmail.com","whatsapp":"","address":"Bangladesh · Working worldwide","github":"https://github.com/Sympolab","linkedin":"https://www.linkedin.com/company/sympolab/home/","is_published":True}],
  "blocks":[
+  {"block_key":"home_hero","section_key":"home","label":"SOFTWARE DEVELOPMENT & DIGITAL SOLUTIONS","title":"We turn complex ideas into","subtitle":"clear digital experiences.","description":"We design and engineer thoughtful software that helps businesses work smarter, serve people better and move forward with confidence.","is_published":True,"sort_order":0},
   {"block_key":"about_heading","section_key":"about","title":"We believe good engineering is","subtitle":"a human thing.","is_published":True,"sort_order":0},
   {"block_key":"about_who","section_key":"about","label":"01 / WHO WE ARE","title":"A small team with a thoughtful approach.","description":"We are a growing software team bringing together design thinking and practical engineering to solve meaningful problems. We work closely with clients and treat every project as a partnership.","is_published":True,"sort_order":1},
   {"block_key":"about_philosophy","section_key":"about","label":"02 / OUR PHILOSOPHY","title":"Useful beats complicated.","description":"We believe the best technology feels simple to use, solves a real problem and creates value long after launch.","is_published":True,"sort_order":2},
