@@ -56,7 +56,7 @@ class Inquiry(Base):
     status: Mapped[str] = mapped_column(String(30), default="new")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
 
-Base.metadata.create_all(engine)
+# Database schema is managed by Alembic migrations; do not create tables at import time.
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 app = FastAPI(title="SympoLab CMS API", version="1.0.0", description="Content management API for the SympoLab website.")
 origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "*").split(",") if x.strip()]
