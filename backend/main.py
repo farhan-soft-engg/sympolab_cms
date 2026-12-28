@@ -120,6 +120,12 @@ def normalize_resource(resource: str):
     if key not in allowed: raise HTTPException(status_code=404, detail="Unknown CMS resource")
     return key
 
+@app.get("/api/v1/public/settings")
+def public_settings(session: Session = Depends(db)):
+    rows = session.scalars(select(CMSItem).where(CMSItem.resource=="contact_settings").order_by(CMSItem.id)).all()
+    published = [row for row in rows if (row.data or {}).get("is_published", True)]
+    return serialize(published[0]) if published else {}
+
 @app.get("/api/v1/public/{resource}")
 def public_list(resource: str, session: Session = Depends(db)):
     key = normalize_resource(resource)
@@ -133,12 +139,6 @@ def public_service(slug: str, session: Session = Depends(db)):
         data = row.data or {}
         if data.get("slug") == slug and data.get("is_published", True): return serialize(row)
     raise HTTPException(status_code=404, detail="Service not found")
-
-@app.get("/api/v1/public/settings")
-def public_settings(session: Session = Depends(db)):
-    rows = session.scalars(select(CMSItem).where(CMSItem.resource=="contact_settings").order_by(CMSItem.id)).all()
-    published = [row for row in rows if (row.data or {}).get("is_published", True)]
-    return serialize(published[0]) if published else {}
 
 @app.post("/api/v1/cms/inquiries", status_code=201)
 def create_inquiry(payload: InquiryCreate, session: Session = Depends(db)):
