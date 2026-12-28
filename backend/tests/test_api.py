@@ -1023,7 +1023,7 @@ def test_audit_log_requires_admin_authentication_and_paginates(client_and_engine
     assert len(page.json()["items"]) == 2
 
     filtered = client.get(
-        "/api/v1/cms/admin/audit-log?action=create&resource=projects&search=Audit",
+        "/api/v1/cms/admin/audit-log?action=create&resource=projects&search=admin",
         headers=headers,
     )
     assert filtered.status_code == 200
