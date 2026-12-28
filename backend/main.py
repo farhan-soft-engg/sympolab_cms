@@ -45,7 +45,7 @@ Base.metadata.create_all(engine)
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 app = FastAPI(title="SympoLab CMS API", version="1.0.0", description="Content management API for the SympoLab website.")
 origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "*").split(",")]
-app.add_middleware(CORSMiddleware, allow_origins=["*"] if "*" in origins else origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=["*"] if "*" in origins else origins, allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 
 def db():
     session = SessionLocal()
@@ -98,7 +98,7 @@ def normalize_resource(resource: str):
 def public_list(resource: str, session: Session = Depends(db)):
     key = normalize_resource(resource)
     rows = session.scalars(select(CMSItem).where(CMSItem.resource == key).order_by(CMSItem.id)).all()
-    return [serialize(row) for row in rows if (row.data or {}).get("is_published", True)]
+    return sorted([serialize(row) for row in rows if (row.data or {}).get("is_published", True)], key=lambda item: item.get("sort_order", 0))
 
 @app.get("/api/v1/public/services/{slug}")
 def public_service(slug: str, session: Session = Depends(db)):
