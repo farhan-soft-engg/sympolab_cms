@@ -962,3 +962,62 @@ def test_authentication_and_admin_responses_are_not_cacheable(client_and_engine)
     assert admin.status_code == 401
     assert admin.headers["cache-control"] == "no-store"
     assert admin.headers["pragma"] == "no-cache"
+
+
+
+def test_admin_content_changes_are_recorded_in_audit_log(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+
+    created = client.post(
+        "/api/v1/cms/admin/services",
+        headers=headers,
+        json={"title": "Audit test service", "description": "Private description must not be copied"},
+    )
+    assert created.status_code == 201
+    record_id = created.json()["id"]
+
+    updated = client.patch(
+        f"/api/v1/cms/admin/services/{record_id}",
+        headers=headers,
+        json={"title": "Updated audit test service"},
+    )
+    assert updated.status_code == 200
+
+    deleted = client.delete(
+        f"/api/v1/cms/admin/services/{record_id}",
+        headers=headers,
+    )
+    assert deleted.status_code == 204
+
+    log = client.get("/api/v1/cms/admin/audit-log?page=1&per_page=10", headers=headers)
+    assert log.status_code == 200
+    assert log.json()["total"] == 3
+    entries = log.json()["items"]
+    assert [entry["action"] for entry in entries] == ["delete", "update", "create"]
+    assert all(entry["resource"] == "services" for entry in entries)
+    assert all(entry["record_id"] == record_id for entry in entries)
+    assert all(entry["actor"] == api.ADMIN_EMAIL for entry in entries)
+    assert "description" not in str(entries)
+
+
+def test_audit_log_requires_admin_authentication_and_paginates(client_and_engine):
+    client, _ = client_and_engine
+    assert client.get("/api/v1/cms/admin/audit-log").status_code == 401
+    headers = admin_headers(client)
+    for index in range(3):
+        response = client.post(
+            "/api/v1/cms/admin/projects",
+            headers=headers,
+            json={"title": f"Audit project {index}"},
+        )
+        assert response.status_code == 201
+
+    page = client.get(
+        "/api/v1/cms/admin/audit-log?page=1&per_page=2",
+        headers=headers,
+    )
+    assert page.status_code == 200
+    assert page.json()["total"] == 3
+    assert page.json()["pages"] == 2
+    assert len(page.json()["items"]) == 2
