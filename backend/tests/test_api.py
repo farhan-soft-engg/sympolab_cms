@@ -551,6 +551,71 @@ def test_inquiries_support_status_filtered_pagination(client_and_engine):
     assert all(item["status"] == "new" for item in filtered.json()["items"])
 
 
+
+def test_inquiry_search_matches_all_fields_and_combines_with_status_filter(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    entries = [
+        {
+            "name": "Amina Rahman",
+            "email": "amina@example.com",
+            "service": "Brand design",
+            "project_details": "Need a new visual identity.",
+        },
+        {
+            "name": "Karim Hasan",
+            "email": "karim@example.com",
+            "service": "Web development",
+            "project_details": "Please build an online store.",
+        },
+        {
+            "name": "Nadia Islam",
+            "email": "nadia@example.com",
+            "service": "SEO",
+            "project_details": "Improve organic search visibility.",
+        },
+    ]
+    created_ids = []
+    for entry in entries:
+        response = client.post("/api/v1/cms/inquiries", json=entry)
+        assert response.status_code == 201
+        created_ids.append(response.json()["id"])
+
+    client.patch(
+        f"/api/v1/cms/admin/inquiries/{created_ids[1]}",
+        headers=headers,
+        json={"status": "completed"},
+    )
+
+    by_email = client.get(
+        "/api/v1/cms/admin/inquiries?search=KARIM%40EXAMPLE.COM",
+        headers=headers,
+    )
+    by_details = client.get(
+        "/api/v1/cms/admin/inquiries?search=visual%20identity",
+        headers=headers,
+    )
+    combined = client.get(
+        "/api/v1/cms/admin/inquiries?search=example.com&status_filter=completed",
+        headers=headers,
+    )
+
+    assert by_email.status_code == by_details.status_code == combined.status_code == 200
+    assert [item["name"] for item in by_email.json()["items"]] == ["Karim Hasan"]
+    assert [item["name"] for item in by_details.json()["items"]] == ["Amina Rahman"]
+    assert combined.json()["total"] == 1
+    assert [item["name"] for item in combined.json()["items"]] == ["Karim Hasan"]
+
+
+def test_inquiry_search_rejects_excessively_long_query(client_and_engine):
+    client, _ = client_and_engine
+    response = client.get(
+        "/api/v1/cms/admin/inquiries?search=" + ("x" * 201),
+        headers=admin_headers(client),
+    )
+    assert response.status_code == 422
+
+
 def test_inquiry_pagination_rejects_invalid_bounds(client_and_engine):
     client, _ = client_and_engine
     headers = admin_headers(client)

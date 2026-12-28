@@ -21,7 +21,7 @@
     projects:[["slug","URL slug","text"],["title","Project title","text"],["category","Project category","text"],["short_description","Card description","textarea"],["description","Full project description","textarea"],["image_url","Project image","image"],["technologies","Technologies (one per line)","array"],["project_url","Live project URL","url"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
     "general-settings":[["site_name","Website name","text"],["tagline","Brand tagline","text"],["logo_url","Logo image","image"],["favicon_url","Favicon URL","url"],["meta_title","Default SEO title","text"],["meta_description","Default SEO description","textarea"],["og_image_url","Social sharing image","image"],["canonical_url","Canonical website URL","url"],["is_published","Published","boolean"]]
   };
-  let api=window.SYMPOLAB_API||localStorage.getItem("sympolab_api")||"http://127.0.0.1:8000", token=sessionStorage.getItem("sympolab_token")||"", current="overview", selectedId=null, currentRows=[], inquiryPage=1, inquiryPages=1, inquiryTotal=0;
+  let api=window.SYMPOLAB_API||localStorage.getItem("sympolab_api")||"http://127.0.0.1:8000", token=sessionStorage.getItem("sympolab_token")||"", current="overview", selectedId=null, currentRows=[], inquiryPage=1, inquiryPages=1, inquiryTotal=0, inquirySearch="", inquirySearchTimer=null;
   const endpoint=p=>api.replace(/\/$/,"")+"/api/v1/cms/"+p;
   const headers=()=>({"Authorization":"Bearer "+token});
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -72,8 +72,8 @@
     $("page-title").textContent="Dashboard overview";
     $("list-title").textContent="Website at a glance";
     $("list-description").textContent="Live content publishing and visitor inquiry statistics.";
-    $("export-inquiries").hidden=true;$("new-record").hidden=true;$("inquiry-filter-wrap").hidden=true;
-    $("record-search").value="";$("record-search").parentElement.hidden=true;
+    $("export-inquiries").hidden=true;$("new-record").hidden=true;$("inquiry-filter-wrap").hidden=true;$("inquiry-pagination").hidden=true;
+    $("record-search").value="";$("record-search").parentElement.hidden=true;inquirySearch="";if(inquirySearchTimer)clearTimeout(inquirySearchTimer);
     $("editor-panel").hidden=true;$("content-layout").classList.add("dashboard-mode");
     $("records").innerHTML='<div class="empty">Loading dashboard statistics…</div>';
     try{
@@ -89,8 +89,8 @@
         '</div></section>';
     }catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
   }
-  async function load(resource){if(resource==="overview"){await loadOverview();return;}current=resource;selectedId=null;renderNav();$("editor-panel").hidden=false;$("record-search").parentElement.hidden=false;$("content-layout").classList.remove("dashboard-mode");const info=resources.find(x=>x[0]===resource);$("export-inquiries").hidden=resource!=="inquiries";$("new-record").hidden=resource==="inquiries";$("inquiry-filter-wrap").hidden=resource!=="inquiries";$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
-    try{const filter=resource==="inquiries"?$("inquiry-filter").value:"";if(resource==="inquiries"){const params=new URLSearchParams({page:String(inquiryPage),per_page:"25"});if(filter)params.set("status_filter",filter);const result=await request("admin/inquiries?"+params.toString());currentRows=result.items;inquiryPage=result.page;inquiryPages=Math.max(1,result.pages);inquiryTotal=result.total;$("inquiry-pagination").hidden=false;$("inquiry-page-label").textContent="Page "+inquiryPage+" of "+inquiryPages+" · "+inquiryTotal+" inquiries";$("inquiry-prev").disabled=inquiryPage<=1;$("inquiry-next").disabled=inquiryPage>=inquiryPages;}else{currentRows=await request("admin/"+resource);$("inquiry-pagination").hidden=true;}renderRecords();}
+  async function load(resource){if(resource==="overview"){await loadOverview();return;}current=resource;selectedId=null;renderNav();$("editor-panel").hidden=false;$("record-search").parentElement.hidden=false;$("record-search").placeholder=resource==="inquiries"?"Search all inquiries…":"Search this section…";if(resource!=="inquiries"){$("record-search").value="";inquirySearch="";if(inquirySearchTimer)clearTimeout(inquirySearchTimer);}$("content-layout").classList.remove("dashboard-mode");const info=resources.find(x=>x[0]===resource);$("export-inquiries").hidden=resource!=="inquiries";$("new-record").hidden=resource==="inquiries";$("inquiry-filter-wrap").hidden=resource!=="inquiries";$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
+    try{const filter=resource==="inquiries"?$("inquiry-filter").value:"";if(resource==="inquiries"){const params=new URLSearchParams({page:String(inquiryPage),per_page:"25"});if(filter)params.set("status_filter",filter);if(inquirySearch)params.set("search",inquirySearch);const result=await request("admin/inquiries?"+params.toString());currentRows=result.items;inquiryPage=result.page;inquiryPages=Math.max(1,result.pages);inquiryTotal=result.total;$("inquiry-pagination").hidden=false;$("inquiry-page-label").textContent="Page "+inquiryPage+" of "+inquiryPages+" · "+inquiryTotal+" inquiries";$("inquiry-prev").disabled=inquiryPage<=1;$("inquiry-next").disabled=inquiryPage>=inquiryPages;}else{currentRows=await request("admin/"+resource);$("inquiry-pagination").hidden=true;}renderRecords();}
     catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
   }
   $("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-error").textContent="";api=$("api-url").value.trim().replace(/\/$/,"");localStorage.setItem("sympolab_api",api);const body=new URLSearchParams({username:$("email").value,password:$("password").value});try{const res=await fetch(api+"/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const data=await res.json();if(!res.ok)throw new Error(data.detail||"Login failed");token=data.access_token;sessionStorage.setItem("sympolab_token",token);$("login-view").hidden=true;$("app-view").hidden=false;checkApiStatus();renderNav();load(current);}catch(err){$("login-error").textContent=err.message==="Failed to fetch"?"Cannot reach the API. Check the API address and make sure FastAPI is running.":err.message;}});
@@ -101,7 +101,15 @@
     const filter=e.target.closest("[data-overview-filter]");
     if(filter){$("inquiry-filter").value=filter.dataset.overviewFilter;load("inquiries");}
   });
-  $("record-search").addEventListener("input",renderRecords);
+  $("record-search").addEventListener("input",()=>{
+    if(current!=="inquiries"){renderRecords();return;}
+    if(inquirySearchTimer)clearTimeout(inquirySearchTimer);
+    inquirySearchTimer=setTimeout(()=>{
+      inquirySearch=$("record-search").value.trim();
+      inquiryPage=1;
+      load("inquiries");
+    },300);
+  });
   $("inquiry-filter").addEventListener("change",()=>{if(current==="inquiries"){inquiryPage=1;load(current);}});
   $("inquiry-prev").addEventListener("click",()=>{if(current==="inquiries"&&inquiryPage>1){inquiryPage--;load(current);}});
   $("inquiry-next").addEventListener("click",()=>{if(current==="inquiries"&&inquiryPage<inquiryPages){inquiryPage++;load(current);}});
