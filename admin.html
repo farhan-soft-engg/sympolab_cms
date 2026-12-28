@@ -40,11 +40,10 @@
           <div id="records" class="records"><div class="empty">Choose a section to get started.</div></div>
         </div>
         <div class="editor-panel">
-          <div class="panel-heading"><div><h2 id="editor-title">Content editor</h2><p class="muted">Edit fields as JSON for this first CMS release.</p></div></div>
-          <form id="editor-form">
-            <label>Record data <textarea id="record-json" spellcheck="false" rows="20" placeholder='{"title":"Example"}'></textarea></label>
-            <p class="editor-help">For a new record, enter its fields. For an existing record, edit the loaded JSON and save.</p>
-            <div class="editor-actions"><button id="delete-record" class="danger" type="button" disabled>Delete</button><button class="primary" type="submit">Save changes</button></div>
+          <div class="panel-heading"><div><h2 id="editor-title">Content editor</h2><p class="muted" id="editor-description">Choose a record or add new content.</p></div></div>
+          <form id="editor-form" novalidate>
+            <div id="editor-fields" class="editor-fields"><p class="empty">Select a record to edit, or add new content.</p></div>
+            <div class="editor-actions"><button id="delete-record" class="danger" type="button" disabled>Delete</button><button id="save-record" class="primary" type="submit">Save changes</button></div>
           </form>
         </div>
       </section>
