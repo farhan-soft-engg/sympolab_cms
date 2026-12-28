@@ -1,0 +1,51 @@
+name: Deploy SympoLab website to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Set production API URL
+        env:
+          SYMPOLAB_API_URL: ${{ vars.SYMPOLAB_API_URL }}
+        run: |
+          if [ -z "$SYMPOLAB_API_URL" ]; then
+            echo "::error::Set the repository Actions variable SYMPOLAB_API_URL to your deployed HTTPS API origin before deploying."
+            exit 1
+          fi
+          case "$SYMPOLAB_API_URL" in
+            https://*) ;;
+            *) echo "::error::SYMPOLAB_API_URL must use HTTPS."; exit 1 ;;
+          esac
+          printf 'window.SYMPOLAB_API = "%s";\n' "${SYMPOLAB_API_URL%/}" > config.js
+
+      - name: Upload static website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
