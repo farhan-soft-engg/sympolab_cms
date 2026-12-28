@@ -110,8 +110,15 @@ def login(form: OAuth2PasswordRequestForm = Depends()):
         raise HTTPException(status_code=401, detail="Incorrect email or password")
     return {"access_token":create_token(ADMIN_EMAIL),"token_type":"bearer"}
 
+def utc_isoformat(value: datetime):
+    """Serialize database timestamps with an explicit UTC offset."""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat()
+
+
 def serialize(item: CMSItem):
-    return {"id":item.id, **(item.data or {}), "created_at":item.created_at.isoformat(), "updated_at":item.updated_at.isoformat()}
+    return {"id":item.id, **(item.data or {}), "created_at":utc_isoformat(item.created_at), "updated_at":utc_isoformat(item.updated_at)}
 
 RESOURCE_ALIASES = {"process-steps":"process_steps", "contact-settings":"contact_settings"}
 def normalize_resource(resource: str):
@@ -312,7 +319,7 @@ def admin_list(
             .limit(per_page)
         ).all()
         return {
-            "items": [{"id":r.id,"name":r.name,"email":r.email,"phone":r.phone,"service":r.service,"project_details":r.project_details,"status":r.status,"created_at":r.created_at.isoformat()} for r in rows],
+            "items": [{"id":r.id,"name":r.name,"email":r.email,"phone":r.phone,"service":r.service,"project_details":r.project_details,"status":r.status,"created_at":utc_isoformat(r.created_at)} for r in rows],
             "total": total,
             "page": page,
             "per_page": per_page,

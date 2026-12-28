@@ -732,3 +732,26 @@ def test_inquiry_csv_export_rejects_overlong_search(client_and_engine):
         headers=admin_headers(client),
     )
     assert response.status_code == 422
+
+
+def test_inquiry_timestamps_include_explicit_utc_offset(client_and_engine):
+    client, engine = client_and_engine
+    from datetime import datetime
+
+    with Session(engine) as session:
+        session.add(
+            api.Inquiry(
+                name="Timezone Test",
+                email="timezone@example.com",
+                project_details="Please contact me about timezone handling.",
+                created_at=datetime(2026, 1, 2, 3, 4, 5),
+            )
+        )
+        session.commit()
+
+    response = client.get(
+        "/api/v1/cms/admin/inquiries", headers=admin_headers(client)
+    )
+    assert response.status_code == 200
+    timestamp = response.json()["items"][0]["created_at"]
+    assert timestamp == "2026-01-02T03:04:05+00:00"
