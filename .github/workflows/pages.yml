@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Set production API URL
         env:
@@ -39,7 +39,7 @@ jobs:
             https://*) ;;
             *) echo "::error::SYMPOLAB_API_URL must use HTTPS."; exit 1 ;;
           esac
-          printf 'window.SYMPOLAB_API = "%s";\\n' "${SYMPOLAB_API_URL%/}" > config.js
+          printf 'window.SYMPOLAB_API = "%s";\n' "${SYMPOLAB_API_URL%/}" > config.js
 
       - name: Prepare static website files
         run: |
@@ -47,7 +47,7 @@ jobs:
           cp index.html style.css app.js config.js admin.html admin.css admin.js service.html service.css service.js sympolab_logo.jpg _site/
 
       - name: Upload static website
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
