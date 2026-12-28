@@ -640,3 +640,6 @@ textarea { min-height: 120px; }
 
 /* CMS-managed service card images */
 .service-card-image{display:block;width:100%;height:150px;object-fit:cover;border:1px solid var(--line);border-radius:6px;margin:0 0 20px}.service-card:has(.service-card-image) h3{margin-top:18px}@media(max-width:760px){.service-card-image{height:170px}}
+
+.hero-cms-image{display:block;width:100%;height:100%;min-height:360px;max-height:560px;object-fit:cover;border:1px solid rgba(143,178,231,.2);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.28)}
+@media(max-width:760px){.hero-cms-image{min-height:260px;max-height:380px;border-radius:14px}}
