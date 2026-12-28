@@ -143,8 +143,8 @@
     },300);
   });
   $("inquiry-filter").addEventListener("change",()=>{if(current==="inquiries"){inquiryPage=1;load(current);}});
-  $("inquiry-prev").addEventListener("click",()=>{if(current==="inquiries"&&inquiryPage>1){inquiryPage--;load(current);}});
-  $("inquiry-next").addEventListener("click",()=>{if(current==="inquiries"&&inquiryPage<inquiryPages){inquiryPage++;load(current);}});
+  $("inquiry-prev").addEventListener("click",()=>{if((current==="inquiries"||current==="audit-log")&&inquiryPage>1){inquiryPage--;load(current);}});
+  $("inquiry-next").addEventListener("click",()=>{if((current==="inquiries"||current==="audit-log")&&inquiryPage<inquiryPages){inquiryPage++;load(current);}});
   $("export-inquiries").addEventListener("click",async()=>{
     const button=$("export-inquiries");
     button.disabled=true;
