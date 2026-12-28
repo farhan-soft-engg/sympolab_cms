@@ -787,3 +787,33 @@ def test_admin_content_order_keeps_records_without_order_at_end(client_and_engin
 
     assert response.status_code == 200
     assert [item["title"] for item in response.json()] == ["Ordered", "Unordered"]
+
+
+
+def test_public_content_lists_follow_configured_display_order(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    for title, order in (("Third", 30), ("First", 10), ("Second", 20)):
+        response = client.post(
+            "/api/v1/cms/admin/services",
+            headers=headers,
+            json={"title": title, "sort_order": order, "is_published": True},
+        )
+        assert response.status_code == 201
+    client.post(
+        "/api/v1/cms/admin/services",
+        headers=headers,
+        json={"title": "Unordered", "is_published": True},
+    )
+    client.post(
+        "/api/v1/cms/admin/services",
+        headers=headers,
+        json={"title": "Hidden", "sort_order": 5, "is_published": False},
+    )
+
+    response = client.get("/api/v1/public/services")
+
+    assert response.status_code == 200
+    assert [item["title"] for item in response.json()] == [
+        "First", "Second", "Third", "Unordered"
+    ]
