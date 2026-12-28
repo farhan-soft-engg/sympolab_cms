@@ -115,3 +115,8 @@ The public contact form also includes a visually hidden honeypot field. Ordinary
 ### API response security headers
 
 The API adds baseline browser security headers (X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, and X-Permitted-Cross-Domain-Policies) to responses. Authentication and admin API responses are marked Cache-Control: no-store and Pragma: no-cache so browsers and intermediary caches do not retain sensitive CMS data. In production, HTTPS requests also receive an HSTS header. The static frontend is hosted separately, so these API headers do not replace configuring suitable security headers on the frontend host.
+
+
+### Admin audit log
+
+Authenticated administrators can review a paginated, newest-first audit trail at `GET /api/v1/cms/admin/audit-log`. The API records create, update and delete actions for CMS content and status changes to inquiries, including the admin email, resource and record ID. It intentionally stores change metadata only, not submitted content, passwords, tokens or inquiry message bodies. Audit entries are retained in the application database; apply the Alembic migrations before starting the updated API.
