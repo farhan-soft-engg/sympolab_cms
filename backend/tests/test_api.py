@@ -88,6 +88,22 @@ def test_public_content_hides_unpublished_records_and_sorts(client_and_engine):
     assert [item["title"] for item in response.json()] == ["First", "Second"]
 
 
+def test_public_service_lookup_filters_published_records_in_database(client_and_engine):
+    client, engine = client_and_engine
+    with Session(engine) as session:
+        session.add_all([
+            api.CMSItem(resource="services", data={"slug": "visible-service", "title": "Visible"}),
+            api.CMSItem(resource="services", data={"slug": "hidden-service", "title": "Hidden", "is_published": False}),
+        ])
+        session.commit()
+
+    visible = client.get("/api/v1/public/services/visible-service")
+    hidden = client.get("/api/v1/public/services/hidden-service")
+    assert visible.status_code == 200
+    assert visible.json()["title"] == "Visible"
+    assert hidden.status_code == 404
+
+
 def test_admin_content_requires_token_and_supports_crud(client_and_engine):
     client, _ = client_and_engine
     assert client.get("/api/v1/cms/admin/services").status_code == 401
@@ -403,6 +419,7 @@ def test_admin_dashboard_summary_requires_authentication_and_counts_content(clie
         session.add_all([
             api.CMSItem(resource="services", data={"title": "Published service", "is_published": True}),
             api.CMSItem(resource="services", data={"title": "Draft service", "is_published": False}),
+            api.CMSItem(resource="services", data={"title": "Legacy published service"}),
             api.CMSItem(resource="projects", data={"title": "Published project", "is_published": True}),
             api.Inquiry(name="New inquiry", email="new@example.com", project_details="Please contact me.", status="new"),
             api.Inquiry(name="Done inquiry", email="done@example.com", project_details="Project details here.", status="completed"),
@@ -412,7 +429,7 @@ def test_admin_dashboard_summary_requires_authentication_and_counts_content(clie
     assert response.status_code == 200
     data = response.json()
     assert data["inquiries"] == {"total": 2, "new": 1, "in_progress": 0, "completed": 1, "spam": 0}
-    assert data["content"]["services"] == {"total": 2, "published": 1, "draft": 1}
+    assert data["content"]["services"] == {"total": 3, "published": 2, "draft": 1}
     assert data["content"]["projects"] == {"total": 1, "published": 1, "draft": 0}
     assert data["content"]["team"] == {"total": 0, "published": 0, "draft": 0}
 

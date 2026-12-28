@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt, JWTError
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import create_engine, String, Integer, DateTime, JSON, select, func, or_
+from sqlalchemy import create_engine, String, Integer, DateTime, JSON, select, func, or_, case
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session, sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./sympolab.db").strip()
@@ -120,24 +120,45 @@ def normalize_resource(resource: str):
     if key not in allowed: raise HTTPException(status_code=404, detail="Unknown CMS resource")
     return key
 
+def published_content_clause():
+    # Missing is_published keeps the historical default of published=True.
+    published = CMSItem.data["is_published"].as_boolean()
+    return or_(published.is_(None), published.is_(True))
+
+
 @app.get("/api/v1/public/settings")
 def public_settings(session: Session = Depends(db)):
-    rows = session.scalars(select(CMSItem).where(CMSItem.resource=="contact_settings").order_by(CMSItem.id)).all()
-    published = [row for row in rows if (row.data or {}).get("is_published", True)]
-    return serialize(published[0]) if published else {}
+    row = session.scalars(
+        select(CMSItem)
+        .where(CMSItem.resource == "contact_settings", published_content_clause())
+        .order_by(CMSItem.id)
+        .limit(1)
+    ).first()
+    return serialize(row) if row else {}
+
 
 @app.get("/api/v1/public/{resource}")
 def public_list(resource: str, session: Session = Depends(db)):
     key = normalize_resource(resource)
-    rows = session.scalars(select(CMSItem).where(CMSItem.resource == key).order_by(CMSItem.id)).all()
-    return sorted([serialize(row) for row in rows if (row.data or {}).get("is_published", True)], key=lambda item: item.get("sort_order", 0))
+    rows = session.scalars(
+        select(CMSItem)
+        .where(CMSItem.resource == key, published_content_clause())
+        .order_by(CMSItem.id)
+    ).all()
+    return sorted([serialize(row) for row in rows], key=lambda item: item.get("sort_order", 0))
+
 
 @app.get("/api/v1/public/services/{slug}")
 def public_service(slug: str, session: Session = Depends(db)):
-    rows = session.scalars(select(CMSItem).where(CMSItem.resource=="services")).all()
-    for row in rows:
-        data = row.data or {}
-        if data.get("slug") == slug and data.get("is_published", True): return serialize(row)
+    row = session.scalars(
+        select(CMSItem).where(
+            CMSItem.resource == "services",
+            CMSItem.data["slug"].as_string() == slug,
+            published_content_clause(),
+        ).limit(1)
+    ).first()
+    if row:
+        return serialize(row)
     raise HTTPException(status_code=404, detail="Service not found")
 
 @app.post("/api/v1/cms/inquiries", status_code=201)
@@ -212,14 +233,25 @@ def export_inquiries(_: str = Depends(current_admin), session: Session = Depends
 def admin_dashboard_summary(_: str = Depends(current_admin), session: Session = Depends(db)):
     """Return authenticated content and inquiry counts for the CMS overview."""
     content = {}
+    published = CMSItem.data["is_published"].as_boolean()
     for resource in ("sections", "blocks", "services", "process_steps", "team", "contact_settings", "projects", "general_settings"):
-        rows = session.scalars(select(CMSItem).where(CMSItem.resource == resource)).all()
-        published = sum(1 for row in rows if (row.data or {}).get("is_published", True))
-        content[resource] = {"total": len(rows), "published": published, "draft": len(rows) - published}
-    inquiry_rows = session.scalars(select(Inquiry)).all()
-    inquiries = {"total": len(inquiry_rows)}
+        total, published_total = session.execute(
+            select(
+                func.count(CMSItem.id),
+                func.coalesce(func.sum(case((or_(published.is_(None), published.is_(True)), 1), else_=0)), 0),
+            ).where(CMSItem.resource == resource)
+        ).one()
+        content[resource] = {
+            "total": total,
+            "published": int(published_total),
+            "draft": total - int(published_total),
+        }
+    inquiry_counts = dict(session.execute(
+        select(Inquiry.status, func.count(Inquiry.id)).group_by(Inquiry.status)
+    ).all())
+    inquiries = {"total": sum(inquiry_counts.values())}
     for inquiry_status in ("new", "in_progress", "completed", "spam"):
-        inquiries[inquiry_status] = sum(1 for row in inquiry_rows if row.status == inquiry_status)
+        inquiries[inquiry_status] = inquiry_counts.get(inquiry_status, 0)
     return {"inquiries": inquiries, "content": content}
 
 
