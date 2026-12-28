@@ -29,6 +29,12 @@
   function expireSession(){token="";sessionStorage.removeItem("sympolab_token");$("app-view").hidden=true;$("login-view").hidden=false;$("login-error").textContent="Your admin session has expired. Please sign in again.";$("password").value="";}
   async function request(path,options={}){const response=await fetch(endpoint(path),{...options,headers:{...headers(),...(options.headers||{})}});if(response.status===401){expireSession();throw new Error("Your admin session has expired. Please sign in again.");}if(response.status===204)return null;const data=await response.json().catch(()=>({detail:"Unexpected server response"}));if(!response.ok)throw new Error(data.detail||"Request failed ("+response.status+")");return data;}
   function label(item){return item.title||item.name||item.section_key||item.company_name||item.email||("Record #"+item.id);}
+  function formatDate(value){
+    if(!value)return "";
+    const date=new Date(value);
+    if(Number.isNaN(date.getTime()))return "";
+    return new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(date);
+  }
   function renderNav(){
     const items=[["overview","Overview"],...resources.map(([key,name])=>[key,name])];
     $("resource-nav").innerHTML=items.map(([key,name])=>'<button type="button" data-resource="'+key+'" class="'+(key===current?"active":"")+'">'+name+'</button>').join("");
@@ -36,7 +42,12 @@
   function renderRecords(){
     const query=($("record-search")?.value||"").trim().toLowerCase();
     const rows=currentRows.filter(item=>!query||Object.values(item).some(value=>(Array.isArray(value)?value.join(" "):String(value??"")).toLowerCase().includes(query)));
-    $("records").innerHTML=rows.length?rows.map(item=>'<button type="button" class="record" data-id="'+item.id+'"><span><strong>'+esc(label(item))+'</strong><small>#'+item.id+' · '+esc(item.is_published===false?"Draft":item.status||"Content")+'</small></span><span class="arrow">→</span></button>').join(""):'<div class="empty">'+(currentRows.length?"No records match your search.":"No records yet. Add your first record.")+'</div>';
+    $("records").innerHTML=rows.length?rows.map(item=>{
+      const meta=current==="inquiries"
+        ? "#"+item.id+" · "+(item.service||"General inquiry")+" · "+(formatDate(item.created_at)||"Date unavailable")+" · "+(item.status||"new")
+        : "#"+item.id+" · "+(item.is_published===false?"Draft":item.status||"Content");
+      return '<button type="button" class="record" data-id="'+item.id+'"><span><strong>'+esc(label(item))+'</strong><small>'+esc(meta)+'</small></span><span class="arrow">→</span></button>';
+    }).join(""):'<div class="empty">'+(currentRows.length?"No records match your search.":"No records yet. Add your first record.")+'</div>';
   }
   async function checkApiStatus(){
     const indicator=$("api-status");
@@ -61,7 +72,21 @@
   function renderEditor(item={}){const isInquiry=current==="inquiries",schema=schemas[current]||[];
     $("editor-title").textContent=selectedId?"Edit "+label(item):(isInquiry?"Inquiry details":"New "+(resources.find(x=>x[0]===current)?.[1]||"record"));
     $("editor-description").textContent=isInquiry?"Review the visitor's message and update its status.":"Update the fields below, then save your changes.";
-    if(isInquiry){$("editor-fields").innerHTML='<div class="detail-read"><b>'+esc(item.name)+'</b><span>'+esc(item.email)+'</span><span>'+esc(item.phone||"No phone provided")+'</span><span>Service: '+esc(item.service||"Not specified")+'</span><p>'+esc(item.project_details)+'</p><label class="field"><span>Inquiry status</span><select id="field-status"><option value="new">New</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="spam">Spam</option></select></label></div>';$("field-status").value=item.status||"new";}
+    if(isInquiry){
+      const email=String(item.email||"");
+      const phone=String(item.phone||"");
+      const phoneLink=phone.replace(/[^+0-9]/g,"");
+      $("editor-fields").innerHTML=
+        '<div class="detail-read"><b>'+esc(item.name)+'</b>'+
+        '<span>Inquiry #'+esc(item.id)+'</span>'+
+        '<span>Received: '+esc(formatDate(item.created_at)||"Date unavailable")+'</span>'+
+        '<span>Email: <a href="mailto:'+encodeURIComponent(email)+'">'+esc(email)+'</a></span>'+
+        (phone?'<span>Phone: <a href="tel:'+esc(phoneLink)+'">'+esc(phone)+'</a></span>':'<span>No phone provided</span>')+
+        '<span>Service: '+esc(item.service||"Not specified")+'</span>'+
+        '<p>'+esc(item.project_details)+'</p>'+
+        '<label class="field"><span>Inquiry status</span><select id="field-status"><option value="new">New</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="spam">Spam</option></select></label></div>';
+      $("field-status").value=item.status||"new";
+    }
     else {$("editor-fields").innerHTML=schema.map(f=>fieldHtml(f,item[f[0]])).join("")||'<p class="muted">Add fields to this content record using the structured editor.</p>';
       schema.filter(f=>f[2]==="image").forEach(f=>{const input=$("field-"+f[0]),preview=$("preview-"+f[0]),file=$("upload-"+f[0]),clear=$("editor-fields").querySelector('[data-image-clear="'+f[0]+'"]');input.addEventListener("input",()=>{preview.src=input.value;preview.hidden=!input.value;if(clear)clear.hidden=!input.value;});if(clear)clear.addEventListener("click",()=>{input.value="";preview.removeAttribute("src");preview.hidden=true;clear.hidden=true;input.dispatchEvent(new Event("change",{bubbles:true}));});file.addEventListener("change",async()=>{const chosen=file.files[0];if(!chosen)return;const form=new FormData();form.append("file",chosen);try{notice("Uploading image…");const result=await request("admin/uploads",{method:"POST",body:form});input.value=result.url;preview.src=result.url;preview.hidden=false;if(clear)clear.hidden=false;notice("Image uploaded. Save the record to apply it.");}catch(err){notice(err.message,"error");}finally{file.value="";}});});
     }
