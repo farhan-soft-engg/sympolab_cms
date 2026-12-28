@@ -418,7 +418,7 @@ def test_admin_dashboard_summary_requires_authentication_and_counts_content(clie
 def test_general_site_settings_are_managed_and_public_only_when_published(client_and_engine):
     client, _ = client_and_engine
     headers = admin_headers(client)
-    assert client.get("/api/v1/cms/admin/general-settings").status_code == 200
+    assert client.get("/api/v1/cms/admin/general-settings", headers=headers).status_code == 200
     created = client.post(
         "/api/v1/cms/admin/general-settings",
         headers=headers,
