@@ -36,7 +36,7 @@ Set these environment variables in your shell or hosting provider:
 
 Never deploy with the example/default credentials or the development JWT secret. Keep `.env` out of Git.
 
-Admin authentication is throttled to five failed attempts per client-IP/username pair in a rolling 15-minute window. The limiter is stored in PostgreSQL, so it is shared across API workers and survives restarts. It stores only a keyed hash of the pair, not the raw IP address or submitted password. A successful login clears that pair's failed-attempt history. Configure `LOGIN_RATE_LIMIT` and `LOGIN_RATE_WINDOW_MINUTES` only if you need different limits.
+Admin authentication is throttled to five failed attempts per client-IP/username pair in a rolling 15-minute window. Public contact submissions are separately limited to five attempts per client IP in a rolling 15-minute window. Both limiters are stored in PostgreSQL, so they are shared across API workers and survive restarts. They store only keyed IP fingerprints, not raw IP addresses or submitted passwords. Configure `LOGIN_RATE_LIMIT` / `LOGIN_RATE_WINDOW_MINUTES` and `INQUIRY_RATE_LIMIT` / `INQUIRY_RATE_WINDOW_MINUTES` if you need different limits.
 
 ### Add starter CMS content
 
