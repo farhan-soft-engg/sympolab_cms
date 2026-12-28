@@ -146,6 +146,40 @@ def create_inquiry(payload: InquiryCreate, session: Session = Depends(db)):
     session.add(row); session.commit(); session.refresh(row)
     return {"id":row.id,"message":"Inquiry received"}
 
+@app.post("/api/v1/cms/admin/uploads", status_code=201)
+def upload_image(request: Request, file: UploadFile = File(...), _: str = Depends(current_admin)):
+    allowed = {
+        "image/jpeg": (".jpg", lambda b: len(b) >= 3 and list(b[:3]) == [255, 216, 255]),
+        "image/png": (".png", lambda b: len(b) >= 8 and list(b[:8]) == [137, 80, 78, 71, 13, 10, 26, 10]),
+        "image/webp": (".webp", lambda b: len(b) >= 12 and b[:4] == b"RIFF" and b[8:12] == b"WEBP"),
+        "image/gif": (".gif", lambda b: b.startswith((b"GIF87a", b"GIF89a"))),
+    }
+    if file.content_type not in allowed:
+        raise HTTPException(415, "Only JPG, PNG, WEBP and GIF images are allowed")
+    content = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if not content:
+        raise HTTPException(400, "The uploaded image is empty")
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "Image exceeds the configured upload size limit")
+    extension, signature_check = allowed[file.content_type]
+    if not signature_check(content):
+        raise HTTPException(415, "The file contents do not match the declared image type")
+    name = uuid.uuid4().hex + extension
+    if s3_client:
+        key = f"uploads/{name}"
+        try:
+            s3_client.put_object(Bucket=S3_BUCKET, Key=key, Body=content, ContentType=file.content_type, CacheControl="public, max-age=31536000, immutable")
+        except Exception:
+            raise HTTPException(502, "Image storage is temporarily unavailable")
+        url = f"{S3_PUBLIC_BASE_URL}/{key}"
+    else:
+        if APP_ENV == "production":
+            raise HTTPException(503, "Production image storage is not configured")
+        target = UPLOAD_DIR / name
+        target.write_bytes(content)
+        url = str(request.base_url).rstrip("/") + "/uploads/" + name
+    return {"url": url, "filename": name, "size": len(content)}
+
 @app.get("/api/v1/cms/admin/{resource}")
 def admin_list(resource: str, _: str = Depends(current_admin), session: Session = Depends(db)):
     if resource == "inquiries":
@@ -185,39 +219,6 @@ def admin_delete(resource: str, item_id: int, _: str = Depends(current_admin), s
     if not row: raise HTTPException(404, "Content record not found")
     session.delete(row); session.commit()
 
-@app.post("/api/v1/cms/admin/uploads", status_code=201)
-def upload_image(request: Request, file: UploadFile = File(...), _: str = Depends(current_admin)):
-    allowed = {
-        "image/jpeg": (".jpg", lambda b: len(b) >= 3 and list(b[:3]) == [255, 216, 255]),
-        "image/png": (".png", lambda b: len(b) >= 8 and list(b[:8]) == [137, 80, 78, 71, 13, 10, 26, 10]),
-        "image/webp": (".webp", lambda b: len(b) >= 12 and b[:4] == b"RIFF" and b[8:12] == b"WEBP"),
-        "image/gif": (".gif", lambda b: b.startswith((b"GIF87a", b"GIF89a"))),
-    }
-    if file.content_type not in allowed:
-        raise HTTPException(415, "Only JPG, PNG, WEBP and GIF images are allowed")
-    content = file.file.read(MAX_UPLOAD_BYTES + 1)
-    if not content:
-        raise HTTPException(400, "The uploaded image is empty")
-    if len(content) > MAX_UPLOAD_BYTES:
-        raise HTTPException(413, "Image exceeds the configured upload size limit")
-    extension, signature_check = allowed[file.content_type]
-    if not signature_check(content):
-        raise HTTPException(415, "The file contents do not match the declared image type")
-    name = uuid.uuid4().hex + extension
-    if s3_client:
-        key = f"uploads/{name}"
-        try:
-            s3_client.put_object(Bucket=S3_BUCKET, Key=key, Body=content, ContentType=file.content_type, CacheControl="public, max-age=31536000, immutable")
-        except Exception:
-            raise HTTPException(502, "Image storage is temporarily unavailable")
-        url = f"{S3_PUBLIC_BASE_URL}/{key}"
-    else:
-        if APP_ENV == "production":
-            raise HTTPException(503, "Production image storage is not configured")
-        target = UPLOAD_DIR / name
-        target.write_bytes(content)
-        url = str(request.base_url).rstrip("/") + "/uploads/" + name
-    return {"url": url, "filename": name, "size": len(content)}
 
 from fastapi.staticfiles import StaticFiles
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
