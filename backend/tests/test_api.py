@@ -40,11 +40,29 @@ def admin_headers(client: TestClient) -> dict[str, str]:
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
-def test_health_endpoint(client_and_engine):
+def test_health_endpoint_checks_database_connectivity(client_and_engine):
     client, _ = client_and_engine
     response = client.get("/api/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+    assert response.json()["database"] == "connected"
+
+
+def test_health_endpoint_returns_503_when_database_is_unavailable(client_and_engine):
+    client, _ = client_and_engine
+
+    class UnavailableSession:
+        def execute(self, statement):
+            from sqlalchemy.exc import OperationalError
+            raise OperationalError("SELECT 1", {}, Exception("database unavailable"))
+
+    def unavailable_db():
+        yield UnavailableSession()
+
+    api.app.dependency_overrides[api.db] = unavailable_db
+    response = client.get("/api/health")
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Database is unavailable"
 
 
 def test_admin_login_accepts_valid_credentials_and_rejects_invalid(client_and_engine):
