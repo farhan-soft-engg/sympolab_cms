@@ -450,7 +450,7 @@ def test_general_site_settings_are_managed_and_public_only_when_published(client
 
 
 
-def test_service_and_project_slugs_must_be_unique_case_insensitively(client_and_engine):
+def test_service_and_project_slugs_must_be_unique(client_and_engine):
     client, _ = client_and_engine
     headers = admin_headers(client)
 
@@ -462,7 +462,12 @@ def test_service_and_project_slugs_must_be_unique_case_insensitively(client_and_
     duplicate_service = client.post(
         "/api/v1/cms/admin/services",
         headers=headers,
-        json={"slug": "WEB-DEVELOPMENT", "title": "Another service"},
+        json={"slug": "web-development", "title": "Another service"},
+    )
+    uppercase_service = client.post(
+        "/api/v1/cms/admin/services",
+        headers=headers,
+        json={"slug": "WEB-DEVELOPMENT", "title": "Uppercase slug"},
     )
     project = client.post(
         "/api/v1/cms/admin/projects",
@@ -477,6 +482,7 @@ def test_service_and_project_slugs_must_be_unique_case_insensitively(client_and_
 
     assert service.status_code == 201
     assert duplicate_service.status_code == 409
+    assert uppercase_service.status_code == 422
     assert project.status_code == 201
     assert duplicate_project.status_code == 409
 
@@ -626,3 +632,37 @@ def test_inquiry_pagination_rejects_invalid_bounds(client_and_engine):
     assert client.get(
         "/api/v1/cms/admin/inquiries?per_page=101", headers=headers
     ).status_code == 422
+
+
+
+def test_service_and_project_slugs_reject_unsafe_url_characters(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    for resource in ("services", "projects"):
+        response = client.post(
+            "/api/v1/cms/admin/" + resource,
+            headers=headers,
+            json={"slug": "Invalid Slug/Path", "title": "Invalid URL"},
+        )
+        assert response.status_code == 422
+
+
+def test_cms_content_payload_size_is_limited_on_create_and_update(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    oversized = {"title": "Large content", "description": "x" * (101 * 1024)}
+    created = client.post(
+        "/api/v1/cms/admin/blocks", headers=headers, json=oversized
+    )
+    assert created.status_code == 413
+
+    normal = client.post(
+        "/api/v1/cms/admin/blocks", headers=headers, json={"title": "Small"}
+    )
+    assert normal.status_code == 201
+    updated = client.patch(
+        "/api/v1/cms/admin/blocks/" + str(normal.json()["id"]),
+        headers=headers,
+        json={"description": "x" * (101 * 1024)},
+    )
+    assert updated.status_code == 413

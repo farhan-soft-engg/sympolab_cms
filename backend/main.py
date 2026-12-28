@@ -1,4 +1,4 @@
-import os, re, shutil, uuid, hmac, csv, io
+import os, re, shutil, uuid, hmac, csv, io, json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import boto3
@@ -270,13 +270,24 @@ def admin_list(
     rows = session.scalars(select(CMSItem).where(CMSItem.resource==key).order_by(CMSItem.id)).all()
     return [serialize(row) for row in rows]
 
-def validate_unique_slug(session: Session, resource_key: str, payload: dict[str, Any], exclude_id: int | None = None):
-    """Prevent duplicate public service/project URLs within the same resource."""
+MAX_CMS_PAYLOAD_BYTES = 100 * 1024
+SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+def validate_content_payload(session: Session, resource_key: str, payload: dict[str, Any], exclude_id: int | None = None):
+    """Bound JSON content size and keep public service/project slugs URL-safe and unique."""
+    try:
+        payload_size = len(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+    except (TypeError, ValueError):
+        raise HTTPException(422, "Content contains values that cannot be stored as JSON")
+    if payload_size > MAX_CMS_PAYLOAD_BYTES:
+        raise HTTPException(413, "Content record exceeds the 100 KB size limit")
     if resource_key not in {"services", "projects"}:
         return
     slug = str(payload.get("slug") or "").strip()
     if not slug:
         return
+    if not SLUG_PATTERN.fullmatch(slug):
+        raise HTTPException(422, "URL slug must use lowercase letters, numbers and single hyphens")
     rows = session.scalars(select(CMSItem).where(CMSItem.resource == resource_key)).all()
     for existing in rows:
         if existing.id != exclude_id and str((existing.data or {}).get("slug") or "").strip().casefold() == slug.casefold():
@@ -287,7 +298,7 @@ def validate_unique_slug(session: Session, resource_key: str, payload: dict[str,
 def admin_create(resource: str, payload: dict[str, Any], _: str = Depends(current_admin), session: Session = Depends(db)):
     key = normalize_resource(resource)
     payload.pop("id", None); payload.pop("created_at", None); payload.pop("updated_at", None)
-    validate_unique_slug(session, key, payload)
+    validate_content_payload(session, key, payload)
     row = CMSItem(resource=key, data=payload); session.add(row); session.commit(); session.refresh(row)
     return serialize(row)
 
@@ -303,7 +314,7 @@ def admin_update(resource: str, item_id: int, payload: dict[str, Any], _: str = 
     if not row: raise HTTPException(404, "Content record not found")
     data = dict(row.data or {}); data.update(payload)
     for field in ("id","created_at","updated_at"): data.pop(field, None)
-    validate_unique_slug(session, key, data, exclude_id=row.id)
+    validate_content_payload(session, key, data, exclude_id=row.id)
     row.data = data; row.updated_at = datetime.now(timezone.utc)
     session.commit(); session.refresh(row)
     return serialize(row)
