@@ -327,6 +327,7 @@ def test_inquiry_csv_export_requires_admin_and_includes_saved_inquiries(client_a
         headers=admin_headers(client),
     )
     assert response.status_code == 200
+    assert response.content.startswith(b"\xef\xbb\xbf")
     assert "text/csv" in response.headers["content-type"]
     assert "attachment;" in response.headers["content-disposition"]
     assert "Name,Email,Phone,Service,Project details" in response.text

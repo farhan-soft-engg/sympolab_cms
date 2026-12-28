@@ -202,7 +202,7 @@ def export_inquiries(_: str = Depends(current_admin), session: Session = Depends
         ])
     filename = f"sympolab-inquiries-{datetime.now(timezone.utc).date().isoformat()}.csv"
     return Response(
-        content="\\ufeff" + output.getvalue(),
+        content="\ufeff" + output.getvalue(),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

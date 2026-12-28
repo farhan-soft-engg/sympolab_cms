@@ -26,7 +26,8 @@
   const headers=()=>({"Authorization":"Bearer "+token});
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function notice(msg,type="success"){$("notice").textContent=msg;$("notice").className="notice show "+type;}
-  async function request(path,options={}){const response=await fetch(endpoint(path),{...options,headers:{...headers(),...(options.headers||{})}});if(response.status===204)return null;const data=await response.json().catch(()=>({detail:"Unexpected server response"}));if(!response.ok)throw new Error(data.detail||"Request failed ("+response.status+")");return data;}
+  function expireSession(){token="";sessionStorage.removeItem("sympolab_token");$("app-view").hidden=true;$("login-view").hidden=false;$("login-error").textContent="Your admin session has expired. Please sign in again.";$("password").value="";}
+  async function request(path,options={}){const response=await fetch(endpoint(path),{...options,headers:{...headers(),...(options.headers||{})}});if(response.status===401){expireSession();throw new Error("Your admin session has expired. Please sign in again.");}if(response.status===204)return null;const data=await response.json().catch(()=>({detail:"Unexpected server response"}));if(!response.ok)throw new Error(data.detail||"Request failed ("+response.status+")");return data;}
   function label(item){return item.title||item.name||item.section_key||item.company_name||item.email||("Record #"+item.id);}
   function renderNav(){
     const items=[["overview","Overview"],...resources.map(([key,name])=>[key,name])];
