@@ -900,3 +900,31 @@ def test_contact_inquiry_accepts_empty_honeypot_field(client_and_engine):
         saved = session.scalar(select(api.Inquiry).limit(1))
         assert saved is not None
         assert saved.email == "real@example.com"
+
+
+
+def test_public_contact_form_is_rate_limited_by_client_ip(client_and_engine, monkeypatch):
+    client, engine = client_and_engine
+    monkeypatch.setattr(api, "INQUIRY_RATE_LIMIT", 2)
+    monkeypatch.setattr(api, "INQUIRY_RATE_WINDOW_MINUTES", 15)
+    payload = {
+        "name": "Contact Visitor",
+        "email": "visitor@example.com",
+        "service": "Development",
+        "project_details": "I would like to discuss a website project.",
+    }
+
+    first = client.post("/api/v1/cms/inquiries", json=payload)
+    second = client.post("/api/v1/cms/inquiries", json=payload)
+    blocked = client.post("/api/v1/cms/inquiries", json=payload)
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+    assert blocked.status_code == 429
+    assert blocked.headers["Retry-After"].isdigit()
+    assert "Too many inquiries" in blocked.json()["detail"]
+    with Session(engine) as session:
+        assert len(session.scalars(select(api.Inquiry)).all()) == 2
+        attempts = session.scalars(select(api.InquiryAttempt)).all()
+        assert len(attempts) == 2
+        assert all(len(item.fingerprint) == 64 for item in attempts)
