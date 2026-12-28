@@ -651,6 +651,46 @@ def test_inquiry_search_matches_all_fields_and_combines_with_status_filter(clien
     assert [item["name"] for item in combined.json()["items"]] == ["Karim Hasan"]
 
 
+def test_inquiry_search_treats_percent_and_underscore_as_literal_characters(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    records = [
+        {
+            "name": "Percent Match",
+            "email": "percent@example.com",
+            "service": "Web",
+            "project_details": "The launch is 100% ready.",
+        },
+        {
+            "name": "Underscore Match",
+            "email": "underscore@example.com",
+            "service": "Web",
+            "project_details": "The internal project code is alpha_beta.",
+        },
+        {
+            "name": "Ordinary Match",
+            "email": "ordinary@example.com",
+            "service": "Web",
+            "project_details": "The launch is fully ready.",
+        },
+    ]
+    for record in records:
+        response = client.post("/api/v1/cms/inquiries", json=record)
+        assert response.status_code == 201
+
+    percent = client.get(
+        "/api/v1/cms/admin/inquiries?search=%25",
+        headers=headers,
+    )
+    underscore = client.get(
+        "/api/v1/cms/admin/inquiries?search=alpha_beta",
+        headers=headers,
+    )
+    assert percent.status_code == underscore.status_code == 200
+    assert [item["name"] for item in percent.json()["items"]] == ["Percent Match"]
+    assert [item["name"] for item in underscore.json()["items"]] == ["Underscore Match"]
+
+
 def test_inquiry_search_rejects_excessively_long_query(client_and_engine):
     client, _ = client_and_engine
     response = client.get(
