@@ -1,0 +1,32 @@
+"""Seed the CMS with the current SympoLab website content.
+Run from backend/: python seed_data.py
+Existing resources are left untouched; remove records manually before reseeding.
+"""
+from sqlalchemy import select
+from main import CMSItem, SessionLocal
+
+SEED = {
+ "services": [
+  {"slug":"web-application-development","no":"01","title":"Web Application Development","short_description":"Purpose-built web platforms that make complex workflows feel simple, fast and intuitive.","description":"We build custom web platforms, portals and commerce experiences around the way your business works.","features":["Business platforms","Custom portals","E-commerce"],"technologies":["React","FastAPI","PostgreSQL"],"is_published":True,"sort_order":1},
+  {"slug":"software-erp-solutions","no":"02","title":"Software & ERP Solutions","short_description":"Connected systems that bring your operations, people and information into one clear workflow.","description":"Bring teams, operations and business information together with software tailored to your processes.","features":["ERP systems","Management tools","Automation"],"technologies":["Python","PostgreSQL","REST API"],"is_published":True,"sort_order":2},
+  {"slug":"api-backend-engineering","no":"03","title":"API & Backend Engineering","short_description":"Reliable foundations, thoughtful data models and APIs designed to grow with your product.","description":"Secure, maintainable backend systems and integrations designed for reliability and scale.","features":["REST APIs","Database design","Integrations"],"technologies":["FastAPI","PostgreSQL","Docker"],"is_published":True,"sort_order":3},
+  {"slug":"mobile-app-development","no":"04","title":"Mobile App Development","short_description":"Useful mobile experiences that keep your services close to the people who need them.","description":"Mobile experiences that make your service accessible wherever your customers are.","features":["Android","iOS","Cross-platform"],"technologies":["React Native","Flutter"],"is_published":True,"sort_order":4},
+  {"slug":"ui-ux-design","no":"05","title":"UI/UX Design","short_description":"Clear, accessible interfaces shaped around real users, real tasks and measurable goals.","description":"Research-led product design, prototyping and design systems focused on usability.","features":["Product design","Prototyping","Design systems"],"technologies":["Figma","Design systems"],"is_published":True,"sort_order":5},
+  {"slug":"it-consultancy","no":"06","title":"IT Consultancy","short_description":"Practical technical guidance to help you choose the right tools, architecture and next steps.","description":"Technology strategy and architecture guidance grounded in your goals and constraints.","features":["Tech strategy","Architecture","Digital transformation"],"technologies":[],"is_published":True,"sort_order":6}
+ ],
+ "process_steps": [
+  {"no":"01","title":"Understand","subtitle":"Requirement analysis","description":"We listen, ask the right questions and understand the people, problems and outcomes behind your idea.","is_published":True,"sort_order":1},
+  {"no":"02","title":"Plan","subtitle":"Scope & strategy","description":"We define priorities, map the experience and agree on a realistic scope, timeline and delivery plan.","is_published":True,"sort_order":2},
+  {"no":"03","title":"Build","subtitle":"Design & engineering","description":"We turn the plan into a working product through focused design, development and regular collaboration.","is_published":True,"sort_order":3},
+  {"no":"04","title":"Test","subtitle":"Quality assurance","description":"We test key journeys, resolve issues and refine the details before your product goes live.","is_published":True,"sort_order":4},
+  {"no":"05","title":"Improve","subtitle":"Launch & updates","description":"After launch, we help monitor, maintain and improve the product as your needs evolve.","is_published":True,"sort_order":5}
+ ],
+ "contact_settings":[{"company_name":"SympoLab","tagline":"Products. Services. Growth.","email":"sympolab@gmail.com","whatsapp":"","address":"Bangladesh · Working worldwide","github":"https://github.com/Sympolab","linkedin":"https://www.linkedin.com/company/sympolab/home/","is_published":True}],
+ "sections":[{"section_key":"home","title":"Home","is_published":True,"sort_order":1},{"section_key":"services","title":"Services","is_published":True,"sort_order":2},{"section_key":"process","title":"How We Work","is_published":True,"sort_order":3},{"section_key":"about","title":"About Us","is_published":True,"sort_order":4},{"section_key":"contact","title":"Contact Us","is_published":True,"sort_order":5}]
+}
+with SessionLocal() as db:
+ for resource, records in SEED.items():
+  if db.scalar(select(CMSItem.id).where(CMSItem.resource==resource).limit(1)): continue
+  db.add_all([CMSItem(resource=resource,data=item) for item in records])
+ db.commit()
+ print("SympoLab starter content seeded.")
