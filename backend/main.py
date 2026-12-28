@@ -103,6 +103,7 @@ class InquiryCreate(BaseModel):
     phone: str | None = Field(default=None, max_length=40)
     service: str = Field(default="", max_length=160)
     project_details: str = Field(min_length=5, max_length=10000)
+    website: str = Field(default="", max_length=200)
 class InquiryUpdate(BaseModel):
     status: str = Field(pattern="^(new|in_progress|completed|spam)$")
 
@@ -217,7 +218,12 @@ def public_service(slug: str, session: Session = Depends(db)):
 
 @app.post("/api/v1/cms/inquiries", status_code=201)
 def create_inquiry(payload: InquiryCreate, session: Session = Depends(db)):
-    row = Inquiry(**payload.model_dump())
+    # The frontend's visually hidden website field catches basic automated form fillers.
+    # Return the normal success response without storing submissions that fill it.
+    if payload.website.strip():
+        return {"message": "Inquiry received"}
+    data = payload.model_dump(exclude={"website"})
+    row = Inquiry(**data)
     session.add(row); session.commit(); session.refresh(row)
     return {"id":row.id,"message":"Inquiry received"}
 

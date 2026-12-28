@@ -107,3 +107,6 @@ After the API is deployed:
 5. Set the backend `CORS_ORIGINS` to the exact Pages origin, such as `https://farhan-soft-engg.github.io`. CORS origins do not include the repository path.
 
 The workflow publishes the frontend/admin files only; the FastAPI API, PostgreSQL database and image object storage remain separate services. The first Pages deployment requires the API URL variable and GitHub Pages Actions source to be configured.
+
+
+The public contact form also includes a visually hidden honeypot field. Ordinary visitors leave it empty; submissions that fill it receive the same success response but are not stored as inquiries. This is a lightweight spam filter, not a replacement for infrastructure-level abuse protection.
