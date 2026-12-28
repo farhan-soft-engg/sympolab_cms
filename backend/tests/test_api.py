@@ -817,3 +817,44 @@ def test_public_content_lists_follow_configured_display_order(client_and_engine)
     assert [item["title"] for item in response.json()] == [
         "First", "Second", "Third", "Unordered"
     ]
+
+
+
+def test_admin_login_is_rate_limited_after_five_failed_attempts(client_and_engine):
+    client, engine = client_and_engine
+    for attempt in range(5):
+        response = client.post(
+            "/api/v1/auth/login",
+            data={"username": api.ADMIN_EMAIL, "password": f"wrong-password-{attempt}"},
+        )
+        assert response.status_code == 401
+
+    blocked = client.post(
+        "/api/v1/auth/login",
+        data={"username": api.ADMIN_EMAIL, "password": api.ADMIN_PASSWORD},
+    )
+
+    assert blocked.status_code == 429
+    assert blocked.headers["Retry-After"].isdigit()
+    assert "Too many login attempts" in blocked.json()["detail"]
+    with Session(engine) as session:
+        assert session.scalar(select(api.LoginAttempt).limit(1)) is not None
+
+
+def test_successful_admin_login_clears_failed_attempts(client_and_engine):
+    client, engine = client_and_engine
+    for attempt in range(4):
+        response = client.post(
+            "/api/v1/auth/login",
+            data={"username": api.ADMIN_EMAIL, "password": f"wrong-password-{attempt}"},
+        )
+        assert response.status_code == 401
+
+    valid = client.post(
+        "/api/v1/auth/login",
+        data={"username": api.ADMIN_EMAIL, "password": api.ADMIN_PASSWORD},
+    )
+
+    assert valid.status_code == 200
+    with Session(engine) as session:
+        assert session.scalars(select(api.LoginAttempt)).all() == []
