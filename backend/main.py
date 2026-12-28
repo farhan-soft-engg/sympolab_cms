@@ -351,6 +351,7 @@ def upload_image(request: Request, file: UploadFile = File(...), _: str = Depend
     }
     if file.content_type not in allowed:
         raise HTTPException(415, "Only JPG, PNG, WEBP and GIF images are allowed")
+    extension = allowed[file.content_type]
     content = file.file.read(MAX_UPLOAD_BYTES + 1)
     if not content:
         raise HTTPException(400, "The uploaded image is empty")
