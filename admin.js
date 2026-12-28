@@ -86,7 +86,7 @@
         '<div class="detail-read"><b>'+esc(item.name)+'</b>'+
         '<span>Inquiry #'+esc(item.id)+'</span>'+
         '<span>Received: '+esc(formatDate(item.created_at)||"Date unavailable")+'</span>'+
-        '<span>Email: <a href="mailto:'+encodeURIComponent(email)+'">'+esc(email)+'</a></span>'+
+        '<span>Email: <a href="mailto:'+email.split("@").map(encodeURIComponent).join("@")+'">'+esc(email)+'</a></span>'+
         (phone?'<span>Phone: <a href="tel:'+esc(phoneLink)+'">'+esc(phone)+'</a></span>':'<span>No phone provided</span>')+
         '<span>Service: '+esc(item.service||"Not specified")+'</span>'+
         '<p>'+esc(item.project_details)+'</p>'+
