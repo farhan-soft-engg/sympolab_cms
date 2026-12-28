@@ -1,37 +1,60 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const resources = [
-    ["sections","Sections","Page sections"],
-    ["blocks","Content blocks","Flexible page content"],
-    ["services","Services","Service cards and detail content"],
-    ["process-steps","How we work","Process steps"],
+    ["sections","Sections","Page visibility and ordering"],
+    ["blocks","Content blocks","Home, About and page copy"],
+    ["services","Services","Service cards and detail pages"],
+    ["process-steps","How we work","Workflow steps and ordering"],
     ["team","Team","Team member profiles"],
-    ["contact-settings","Contact settings","Public contact information"],
+    ["contact-settings","Contact settings","Public contact and social links"],
     ["inquiries","Inquiries","Messages submitted by visitors"]
   ];
-  let api = localStorage.getItem("sympolab_api") || "http://127.0.0.1:8000";
-  let token = sessionStorage.getItem("sympolab_token") || "";
-  let current = "services";
-  let selectedId = null;
-  const endpoint = (path) => api.replace(/\/$/,"") + "/api/v1/cms/" + path;
-  const headers = () => ({ "Content-Type":"application/json", "Authorization":"Bearer "+token });
-  function notice(message,type="success"){const el=$("notice");el.textContent=message;el.className="notice show "+type;}
-  function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  const schemas = {
+    sections:[["section_key","Section key","text"],["title","Display title","text"],["description","Description","textarea"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
+    blocks:[["block_key","Block key","text"],["section_key","Section","text"],["title","Title","text"],["subtitle","Subtitle","text"],["description","Description","textarea"],["body","Body content","textarea"],["image_url","Image URL","image"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
+    services:[["slug","URL slug","text"],["no","Number","text"],["title","Service title","text"],["short_description","Card description","textarea"],["description","Full description","textarea"],["image_url","Service image","image"],["features","Features (one per line)","array"],["technologies","Technologies (one per line)","array"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
+    "process-steps":[["no","Step number","text"],["title","Step title","text"],["subtitle","Subtitle","text"],["description","Description","textarea"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
+    team:[["name","Full name","text"],["designation","Designation","text"],["bio","Biography","textarea"],["image_url","Profile photo","image"],["linkedin","LinkedIn URL","url"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
+    "contact-settings":[["company_name","Company name","text"],["tagline","Tagline","text"],["email","Email","email"],["phone","Phone","text"],["whatsapp","WhatsApp number / link","text"],["address","Address","textarea"],["map_url","Map URL","url"],["github","GitHub URL","url"],["linkedin","LinkedIn URL","url"],["facebook","Facebook URL","url"],["is_published","Published","boolean"]]
+  };
+  let api=localStorage.getItem("sympolab_api")||"http://127.0.0.1:8000", token=sessionStorage.getItem("sympolab_token")||"", current="services", selectedId=null, currentRows=[];
+  const endpoint=p=>api.replace(/\/$/,"")+"/api/v1/cms/"+p;
+  const headers=()=>({"Authorization":"Bearer "+token});
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function notice(msg,type="success"){$("notice").textContent=msg;$("notice").className="notice show "+type;}
   async function request(path,options={}){const response=await fetch(endpoint(path),{...options,headers:{...headers(),...(options.headers||{})}});if(response.status===204)return null;const data=await response.json().catch(()=>({detail:"Unexpected server response"}));if(!response.ok)throw new Error(data.detail||"Request failed ("+response.status+")");return data;}
-  function showApp(){ $("login-view").hidden=true;$("app-view").hidden=false;renderNav();load(current);}
-  function renderNav(){$("resource-nav").innerHTML=resources.map(([key,label])=>'<button type="button" data-resource="'+key+'" class="'+(key===current?"active":"")+'">'+label+'</button>').join("");}
-  function label(item){return item.title||item.name||item.section_key||item.email||("Record #"+item.id);}
-  async function load(resource){current=resource;selectedId=null;renderNav();const info=resources.find(x=>x[0]===resource);$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("editor-title").textContent="Content editor";$("record-json").value="";$("delete-record").disabled=true;
-    try{const path=resource==="inquiries"?"admin/inquiries":"admin/"+resource;const rows=await request(path);$("records").innerHTML=rows.length?rows.map(item=>'<button type="button" class="record" data-id="'+item.id+'"><span><strong>'+esc(label(item))+'</strong><small>#'+item.id+' · '+esc(item.is_published===false?"Draft":item.status||"Content")+'</small></span><span class="arrow">→</span></button>').join(""):'<div class="empty">No records yet. Add your first record.</div>';}
-    catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}}
-  function clearEditor(){selectedId=null;$("editor-title").textContent="New record";$("record-json").value='{}';$("delete-record").disabled=true;document.querySelectorAll(".record").forEach(el=>el.classList.remove("selected"));}
-  $("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-error").textContent="";api=$("api-url").value.trim().replace(/\/$/,"");localStorage.setItem("sympolab_api",api);const body=new URLSearchParams({username:$("email").value,password:$("password").value});try{const res=await fetch(api+"/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const data=await res.json();if(!res.ok)throw new Error(data.detail||"Login failed");token=data.access_token;sessionStorage.setItem("sympolab_token",token);showApp();}catch(err){$("login-error").textContent=err.message==="Failed to fetch"?"Cannot reach the API. Check the API address and make sure FastAPI is running.":err.message;}});
+  function label(item){return item.title||item.name||item.section_key||item.company_name||item.email||("Record #"+item.id);}
+  function renderNav(){$("resource-nav").innerHTML=resources.map(([key,name])=>'<button type="button" data-resource="'+key+'" class="'+(key===current?"active":"")+'">'+name+'</button>').join("");}
+  function fieldHtml(field,value){const [key,label,type]=field, id="field-"+key, val=type==="array"?(Array.isArray(value)?value.join("\n"):(value||"")):(value??"");
+    if(type==="boolean")return '<label class="field-check"><input id="'+id+'" type="checkbox" '+(value!==false?"checked":"")+'> '+esc(label)+'</label>';
+    if(type==="textarea"||type==="array")return '<label class="field"><span>'+esc(label)+'</span><textarea id="'+id+'" rows="'+(type==="array"?4:3)+'" '+(type==="array"?'placeholder="Enter one item per line"':'')+'>'+esc(val)+'</textarea></label>';
+    const inputType=type==="image"?"url":type;
+    return '<label class="field"><span>'+esc(label)+'</span><div class="field-inline"><input id="'+id+'" type="'+inputType+'" value="'+esc(val)+'" '+(type==="image"?'placeholder="https://… or upload an image"':'')+'>'+ (type==="image"?'<input class="file-input" id="upload-'+key+'" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Upload '+esc(label)+'">':'')+'</div>'+(type==="image"?'<small class="field-hint">Paste an image URL or choose a file to upload.</small><img class="image-preview" id="preview-'+key+'" src="'+esc(val)+'" alt="" '+(val?'':'hidden')+'>':'')+'</label>';
+  }
+  function renderEditor(item={}){const isInquiry=current==="inquiries",schema=schemas[current]||[];
+    $("editor-title").textContent=selectedId?"Edit "+label(item):(isInquiry?"Inquiry details":"New "+(resources.find(x=>x[0]===current)?.[1]||"record"));
+    $("editor-description").textContent=isInquiry?"Review the visitor's message and update its status.":"Update the fields below, then save your changes.";
+    if(isInquiry){$("editor-fields").innerHTML='<div class="detail-read"><b>'+esc(item.name)+'</b><span>'+esc(item.email)+'</span><span>'+esc(item.phone||"No phone provided")+'</span><span>Service: '+esc(item.service||"Not specified")+'</span><p>'+esc(item.project_details)+'</p><label class="field"><span>Inquiry status</span><select id="field-status"><option value="new">New</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="spam">Spam</option></select></label></div>';$("field-status").value=item.status||"new";}
+    else {$("editor-fields").innerHTML=schema.map(f=>fieldHtml(f,item[f[0]])).join("")||'<p class="muted">Add fields to this content record using the structured editor.</p>';
+      schema.filter(f=>f[2]==="image").forEach(f=>{const input=$("field-"+f[0]),preview=$("preview-"+f[0]),file=$("upload-"+f[0]);input.addEventListener("input",()=>{preview.src=input.value;preview.hidden=!input.value;});file.addEventListener("change",async()=>{const chosen=file.files[0];if(!chosen)return;const form=new FormData();form.append("file",chosen);try{notice("Uploading image…");const result=await request("admin/uploads",{method:"POST",body:form});input.value=result.url;preview.src=result.url;preview.hidden=false;notice("Image uploaded. Save the record to apply it.");}catch(err){notice(err.message,"error");}finally{file.value="";}});});
+    }
+    $("delete-record").disabled=!selectedId||isInquiry;$("delete-record").hidden=isInquiry;$("save-record").textContent=isInquiry?"Update status":"Save changes";
+  }
+  function clearEditor(){selectedId=null;document.querySelectorAll(".record").forEach(x=>x.classList.remove("selected"));renderEditor({});}
+  async function load(resource){current=resource;selectedId=null;renderNav();const info=resources.find(x=>x[0]===resource);$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
+    try{currentRows=await request(resource==="inquiries"?"admin/inquiries":"admin/"+resource);$("records").innerHTML=currentRows.length?currentRows.map(item=>'<button type="button" class="record" data-id="'+item.id+'"><span><strong>'+esc(label(item))+'</strong><small>#'+item.id+' · '+esc(item.is_published===false?"Draft":item.status||"Content")+'</small></span><span class="arrow">→</span></button>').join(""):'<div class="empty">No records yet. Add your first record.</div>';}
+    catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
+  }
+  $("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-error").textContent="";api=$("api-url").value.trim().replace(/\/$/,"");localStorage.setItem("sympolab_api",api);const body=new URLSearchParams({username:$("email").value,password:$("password").value});try{const res=await fetch(api+"/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const data=await res.json();if(!res.ok)throw new Error(data.detail||"Login failed");token=data.access_token;sessionStorage.setItem("sympolab_token",token);$("login-view").hidden=true;$("app-view").hidden=false;renderNav();load(current);}catch(err){$("login-error").textContent=err.message==="Failed to fetch"?"Cannot reach the API. Check the API address and make sure FastAPI is running.":err.message;}});
   $("resource-nav").addEventListener("click",e=>{const b=e.target.closest("[data-resource]");if(b)load(b.dataset.resource);});
-  $("records").addEventListener("click",async e=>{const b=e.target.closest("[data-id]");if(!b)return;try{const rows=await request(current==="inquiries"?"admin/inquiries":"admin/"+current);const item=rows.find(x=>String(x.id)===b.dataset.id);if(!item)return;selectedId=item.id;$("editor-title").textContent=label(item);$("record-json").value=JSON.stringify(item,null,2);$("delete-record").disabled=current==="inquiries";document.querySelectorAll(".record").forEach(el=>el.classList.toggle("selected",el===b));}catch(err){notice(err.message,"error");}});
-  $("new-record").addEventListener("click",()=>{if(current==="inquiries"){notice("Inquiries are submitted by visitors; choose one to update its status.","error");return;}clearEditor();});
-  $("editor-form").addEventListener("submit",async e=>{e.preventDefault();let payload;try{payload=JSON.parse($("record-json").value);}catch{notice("Please enter valid JSON.","error");return;}delete payload.id;delete payload.created_at;delete payload.updated_at;try{if(current==="inquiries"){if(!selectedId)throw new Error("Select an inquiry first.");await request("admin/inquiries/"+selectedId,{method:"PATCH",body:JSON.stringify({status:payload.status||"in_progress"})});}else{const path="admin/"+current+(selectedId?"/"+selectedId:"");await request(path,{method:selectedId?"PATCH":"POST",body:JSON.stringify(payload)});}notice("Changes saved.");await load(current);}catch(err){notice(err.message,"error");}});
+  $("records").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;const item=currentRows.find(x=>String(x.id)===b.dataset.id);if(!item)return;selectedId=item.id;renderEditor(item);document.querySelectorAll(".record").forEach(x=>x.classList.toggle("selected",x===b));});
+  $("new-record").addEventListener("click",()=>{if(current==="inquiries"){notice("Select an inquiry to update its status.","error");return;}clearEditor();});
+  $("editor-form").addEventListener("submit",async e=>{e.preventDefault();try{if(current==="inquiries"){if(!selectedId)throw new Error("Select an inquiry first.");await request("admin/inquiries/"+selectedId,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:$("field-status").value})});}
+    else{const payload={};for(const [key,,type] of schemas[current]||[]){const el=$("field-"+key);if(!el)continue;payload[key]=type==="boolean"?el.checked:type==="number"?(el.value===""?0:Number(el.value)):type==="array"?el.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):el.value.trim();}const path="admin/"+current+(selectedId?"/"+selectedId:"");await request(path,{method:selectedId?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});}
+    notice("Changes saved successfully.");await load(current);
+  }catch(err){notice(err.message,"error");}});
   $("delete-record").addEventListener("click",async()=>{if(!selectedId||current==="inquiries")return;if(!confirm("Delete this record permanently?"))return;try{await request("admin/"+current+"/"+selectedId,{method:"DELETE"});notice("Record deleted.");await load(current);}catch(err){notice(err.message,"error");}});
   $("logout").addEventListener("click",()=>{sessionStorage.removeItem("sympolab_token");token="";$("app-view").hidden=true;$("login-view").hidden=false;});
   $("api-url").value=api;
-  if(token){$("api-url").value=api;showApp();}
+  if(token){$("login-view").hidden=true;$("app-view").hidden=false;renderNav();load(current);}
 })();
