@@ -32,7 +32,7 @@ Set these environment variables in your shell or hosting provider:
 - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: the single CMS administrator login.
 - `DATABASE_URL`: PostgreSQL URL in production (SQLite is for local development only).
 - `CORS_ORIGINS`: comma-separated exact frontend origins.
-- `UPLOAD_DIR`: persistent directory for uploaded images.
+- `UPLOAD_DIR`: local development upload directory. Production uploads should use S3-compatible object storage.
 
 Never deploy with the example/default credentials or the development JWT secret. Keep `.env` out of Git.
 
@@ -68,9 +68,9 @@ Supported CMS collections: `sections`, `blocks`, `services`, `process-steps`, `t
 ## Deployment notes
 
 1. Deploy `backend/` as a Python web service (Dockerfile included).
-2. Attach a managed PostgreSQL database and configure the environment variables above.
-3. Use persistent object storage for uploaded media in production; the included local upload directory is suitable for development or a persistent-volume host.
-4. Set `CORS_ORIGINS` to the exact public website and admin origins.
+2. Attach a managed PostgreSQL database and configure `APP_ENV=production`, a unique `SECRET_KEY` (at least 32 characters), a unique `ADMIN_PASSWORD` (at least 14 characters), `ADMIN_EMAIL`, and `DATABASE_URL`. Production startup rejects the default JWT secret, weak/default admin password, SQLite, and wildcard CORS.
+3. Configure S3-compatible object storage for production uploads. Set `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT_URL` (for S3-compatible providers), `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `S3_PUBLIC_BASE_URL` (the public CDN/custom-domain base URL). The API validates image signatures and enforces `MAX_UPLOAD_BYTES` (8 MB by default). Local filesystem uploads are development-only in production mode.
+4. Set `CORS_ORIGINS` to the exact public website and admin origins (comma-separated; no wildcard in production).
 5. Set `window.SYMPOLAB_API` to the deployed API base URL before loading `app.js` and use the same URL in the admin login screen.
 6. Deploy the static frontend and admin files to GitHub Pages or another static host.
 
