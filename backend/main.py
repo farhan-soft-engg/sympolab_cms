@@ -66,6 +66,15 @@ class InquiryAttempt(Base):
     fingerprint: Mapped[str] = mapped_column(String(64), index=True)
     attempted_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    actor: Mapped[str] = mapped_column(String(254), nullable=False)
+    action: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
+    resource: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    record_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
 
 # Database schema is managed by Alembic migrations; do not create tables at import time.
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
@@ -189,6 +198,35 @@ def utc_isoformat(value: datetime):
 
 def serialize(item: CMSItem):
     return {"id":item.id, **(item.data or {}), "created_at":utc_isoformat(item.created_at), "updated_at":utc_isoformat(item.updated_at)}
+
+def record_audit(session: Session, actor: str, action: str, resource: str, record_id: int | None = None):
+    """Record metadata about an admin change; never copy submitted content or credentials."""
+    session.add(AuditLog(actor=actor, action=action, resource=resource, record_id=record_id))
+
+
+@app.get("/api/v1/cms/admin/audit-log")
+def admin_audit_log(
+    page: int = Query(default=1, ge=1),
+    per_page: int = Query(default=25, ge=1, le=100),
+    _: str = Depends(current_admin),
+    session: Session = Depends(db),
+):
+    total = session.scalar(select(func.count(AuditLog.id))) or 0
+    rows = session.scalars(
+        select(AuditLog).order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+        .offset((page - 1) * per_page).limit(per_page)
+    ).all()
+    return {
+        "items": [
+            {"id": row.id, "actor": row.actor, "action": row.action,
+             "resource": row.resource, "record_id": row.record_id,
+             "created_at": utc_isoformat(row.created_at)}
+            for row in rows
+        ],
+        "total": total, "page": page, "per_page": per_page,
+        "pages": (total + per_page - 1) // per_page,
+    }
+
 
 RESOURCE_ALIASES = {"process-steps":"process_steps", "contact-settings":"contact_settings"}
 def normalize_resource(resource: str):
@@ -469,19 +507,19 @@ def validate_content_payload(session: Session, resource_key: str, payload: dict[
 
 
 @app.post("/api/v1/cms/admin/{resource}", status_code=201)
-def admin_create(resource: str, payload: dict[str, Any], _: str = Depends(current_admin), session: Session = Depends(db)):
+def admin_create(resource: str, payload: dict[str, Any], actor: str = Depends(current_admin), session: Session = Depends(db)):
     key = normalize_resource(resource)
     payload.pop("id", None); payload.pop("created_at", None); payload.pop("updated_at", None)
     validate_content_payload(session, key, payload)
-    row = CMSItem(resource=key, data=payload); session.add(row); session.commit(); session.refresh(row)
+    row = CMSItem(resource=key, data=payload); session.add(row); session.flush(); record_audit(session, actor, "create", key, row.id); session.commit(); session.refresh(row)
     return serialize(row)
 
 @app.patch("/api/v1/cms/admin/{resource}/{item_id}")
-def admin_update(resource: str, item_id: int, payload: dict[str, Any], _: str = Depends(current_admin), session: Session = Depends(db)):
+def admin_update(resource: str, item_id: int, payload: dict[str, Any], actor: str = Depends(current_admin), session: Session = Depends(db)):
     if resource == "inquiries":
         row = session.get(Inquiry, item_id)
         if not row: raise HTTPException(404, "Inquiry not found")
-        row.status = InquiryUpdate(**payload).status; session.commit()
+        row.status = InquiryUpdate(**payload).status; record_audit(session, actor, "update", "inquiries", row.id); session.commit()
         return {"id":row.id,"status":row.status}
     key = normalize_resource(resource)
     row = session.scalar(select(CMSItem).where(CMSItem.id==item_id, CMSItem.resource==key))
@@ -490,14 +528,16 @@ def admin_update(resource: str, item_id: int, payload: dict[str, Any], _: str = 
     for field in ("id","created_at","updated_at"): data.pop(field, None)
     validate_content_payload(session, key, data, exclude_id=row.id)
     row.data = data; row.updated_at = datetime.now(timezone.utc)
+    record_audit(session, actor, "update", key, row.id)
     session.commit(); session.refresh(row)
     return serialize(row)
 
 @app.delete("/api/v1/cms/admin/{resource}/{item_id}", status_code=204)
-def admin_delete(resource: str, item_id: int, _: str = Depends(current_admin), session: Session = Depends(db)):
+def admin_delete(resource: str, item_id: int, actor: str = Depends(current_admin), session: Session = Depends(db)):
     key = normalize_resource(resource)
     row = session.scalar(select(CMSItem).where(CMSItem.id==item_id, CMSItem.resource==key))
     if not row: raise HTTPException(404, "Content record not found")
+    record_audit(session, actor, "delete", key, row.id)
     session.delete(row); session.commit()
 
 
