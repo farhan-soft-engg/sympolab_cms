@@ -2,7 +2,7 @@ import os, re, shutil, uuid, hmac, hashlib, csv, io, json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import boto3
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageSequence, UnidentifiedImageError
 from typing import Any
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request, status, Response, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,6 +27,7 @@ ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@sympolab.com")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "ChangeMe123!")
 APP_ENV = os.getenv("APP_ENV", "development").lower()
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", "8388608"))
+MAX_IMAGE_PIXELS = 16_777_216
 S3_BUCKET = os.getenv("S3_BUCKET", "").strip()
 S3_REGION = os.getenv("S3_REGION", "us-east-1").strip()
 S3_ENDPOINT_URL = os.getenv("S3_ENDPOINT_URL", "").strip() or None
@@ -360,16 +361,21 @@ def upload_image(request: Request, file: UploadFile = File(...), _: str = Depend
     try:
         with Image.open(io.BytesIO(content)) as image:
             detected_format = image.format
-            image.verify()
-        expected_format = {
-            "image/jpeg": "JPEG",
-            "image/png": "PNG",
-            "image/webp": "WEBP",
-            "image/gif": "GIF",
-        }[file.content_type]
-        if detected_format != expected_format:
-            raise HTTPException(415, "The file contents do not match the declared image type")
-    except (UnidentifiedImageError, OSError, ValueError):
+            expected_format = {
+                "image/jpeg": "JPEG",
+                "image/png": "PNG",
+                "image/webp": "WEBP",
+                "image/gif": "GIF",
+            }[file.content_type]
+            if detected_format != expected_format:
+                raise HTTPException(415, "The file contents do not match the declared image type")
+            # Decode every frame (not just container headers) and cap pixel
+            # dimensions to protect the API from decompression-bomb images.
+            for frame in ImageSequence.Iterator(image):
+                if frame.width * frame.height > MAX_IMAGE_PIXELS:
+                    raise HTTPException(415, "The uploaded image dimensions are too large")
+                frame.load()
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         raise HTTPException(415, "The uploaded file is not a valid image")
     name = uuid.uuid4().hex + extension
     if s3_client:
