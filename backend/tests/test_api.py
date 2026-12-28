@@ -755,3 +755,35 @@ def test_inquiry_timestamps_include_explicit_utc_offset(client_and_engine):
     assert response.status_code == 200
     timestamp = response.json()["items"][0]["created_at"]
     assert timestamp == "2026-01-02T03:04:05+00:00"
+
+
+
+def test_admin_content_lists_follow_configured_display_order(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    created = []
+    for title, order in (("Third", 30), ("First", 10), ("Second", 20)):
+        response = client.post(
+            "/api/v1/cms/admin/services",
+            headers=headers,
+            json={"title": title, "sort_order": order},
+        )
+        assert response.status_code == 201
+        created.append(response.json()["id"])
+
+    response = client.get("/api/v1/cms/admin/services", headers=headers)
+
+    assert response.status_code == 200
+    assert [item["title"] for item in response.json()] == ["First", "Second", "Third"]
+
+
+def test_admin_content_order_keeps_records_without_order_at_end(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    client.post("/api/v1/cms/admin/projects", headers=headers, json={"title": "Unordered"})
+    client.post("/api/v1/cms/admin/projects", headers=headers, json={"title": "Ordered", "sort_order": 1})
+
+    response = client.get("/api/v1/cms/admin/projects", headers=headers)
+
+    assert response.status_code == 200
+    assert [item["title"] for item in response.json()] == ["Ordered", "Unordered"]
