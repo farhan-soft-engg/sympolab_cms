@@ -225,3 +225,32 @@ def test_seed_data_adds_missing_about_blocks_without_overwriting_existing_conten
         assert by_key["about_vision"]["title"] == "A future where technology works for people."
         assert by_key["about_why_choose_us"]["title"] == "A thoughtful partner from idea to impact."
         assert len([row for row in blocks if row.data["block_key"] == "about_mission"]) == 1
+
+
+def test_public_projects_only_exposes_published_records_in_display_order(client_and_engine):
+    client, engine = client_and_engine
+    with Session(engine) as session:
+        session.add_all(
+            [
+                api.CMSItem(
+                    resource="projects",
+                    data={"title": "Second Project", "is_published": True, "sort_order": 2},
+                ),
+                api.CMSItem(
+                    resource="projects",
+                    data={"title": "Unpublished Project", "is_published": False, "sort_order": 1},
+                ),
+                api.CMSItem(
+                    resource="projects",
+                    data={"title": "First Project", "is_published": True, "sort_order": 1},
+                ),
+            ]
+        )
+        session.commit()
+
+    response = client.get("/api/v1/public/projects")
+    assert response.status_code == 200
+    assert [item["title"] for item in response.json()] == [
+        "First Project",
+        "Second Project",
+    ]
