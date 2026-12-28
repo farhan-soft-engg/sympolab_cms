@@ -39,7 +39,7 @@ jobs:
             https://*) ;;
             *) echo "::error::SYMPOLAB_API_URL must use HTTPS."; exit 1 ;;
           esac
-          printf 'window.SYMPOLAB_API = "%s";\\n' "${SYMPOLAB_API_URL%/}" > config.js
+          printf 'window.SYMPOLAB_API = "%s";\n' "${SYMPOLAB_API_URL%/}" > config.js
 
       - name: Prepare static website files
         run: |
