@@ -254,3 +254,54 @@ def test_public_projects_only_exposes_published_records_in_display_order(client_
         "First Project",
         "Second Project",
     ]
+
+
+def test_image_upload_requires_admin_authentication(client_and_engine):
+    client, _ = client_and_engine
+    response = client.post(
+        "/api/v1/cms/admin/uploads",
+        files={"file": ("pixel.png", bytes([137, 80, 78, 71, 13, 10, 26, 10]), "image/png")},
+    )
+    assert response.status_code == 401
+
+
+def test_image_upload_accepts_png_and_returns_public_url(client_and_engine, monkeypatch, tmp_path):
+    client, _ = client_and_engine
+    monkeypatch.setattr(api, "UPLOAD_DIR", tmp_path)
+    png_signature = bytes([137, 80, 78, 71, 13, 10, 26, 10])
+    response = client.post(
+        "/api/v1/cms/admin/uploads",
+        headers=admin_headers(client),
+        files={"file": ("pixel.png", png_signature, "image/png")},
+    )
+    assert response.status_code == 201
+    assert response.json()["url"].endswith(".png")
+    assert (tmp_path / response.json()["filename"]).read_bytes() == png_signature
+
+
+def test_image_upload_rejects_mismatched_signature_and_unsupported_type(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    mismatch = client.post(
+        "/api/v1/cms/admin/uploads",
+        headers=headers,
+        files={"file": ("fake.png", b"not a png", "image/png")},
+    )
+    unsupported = client.post(
+        "/api/v1/cms/admin/uploads",
+        headers=headers,
+        files={"file": ("file.svg", b"<svg/>", "image/svg+xml")},
+    )
+    assert mismatch.status_code == 415
+    assert unsupported.status_code == 415
+
+
+def test_image_upload_enforces_configured_size_limit(client_and_engine, monkeypatch):
+    client, _ = client_and_engine
+    monkeypatch.setattr(api, "MAX_UPLOAD_BYTES", 8)
+    response = client.post(
+        "/api/v1/cms/admin/uploads",
+        headers=admin_headers(client),
+        files={"file": ("large.png", bytes([137, 80, 78, 71, 13, 10, 26, 10, 0]), "image/png")},
+    )
+    assert response.status_code == 413
