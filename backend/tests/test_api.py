@@ -1021,3 +1021,19 @@ def test_audit_log_requires_admin_authentication_and_paginates(client_and_engine
     assert page.json()["total"] == 3
     assert page.json()["pages"] == 2
     assert len(page.json()["items"]) == 2
+
+    filtered = client.get(
+        "/api/v1/cms/admin/audit-log?action=create&resource=projects&search=Audit",
+        headers=headers,
+    )
+    assert filtered.status_code == 200
+    assert filtered.json()["total"] == 3
+    assert all(entry["action"] == "create" for entry in filtered.json()["items"])
+    assert all(entry["resource"] == "projects" for entry in filtered.json()["items"])
+
+    no_matches = client.get(
+        "/api/v1/cms/admin/audit-log?action=delete&resource=projects",
+        headers=headers,
+    )
+    assert no_matches.status_code == 200
+    assert no_matches.json()["total"] == 0
