@@ -930,3 +930,35 @@ def test_public_contact_form_is_rate_limited_by_client_ip(client_and_engine, mon
         attempts = session.scalars(select(api.InquiryAttempt)).all()
         assert len(attempts) == 2
         assert all(len(item.fingerprint) == 64 for item in attempts)
+
+
+
+def test_api_responses_include_baseline_security_headers(client_and_engine):
+    client, _ = client_and_engine
+    response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    assert response.headers["permissions-policy"] == "camera=(), microphone=(), geolocation=()"
+    assert response.headers["x-permitted-cross-domain-policies"] == "none"
+
+
+def test_authentication_and_admin_responses_are_not_cacheable(client_and_engine):
+    client, _ = client_and_engine
+    login = client.post(
+        "/api/v1/auth/login",
+        data={"username": api.ADMIN_EMAIL, "password": api.ADMIN_PASSWORD},
+    )
+    assert login.status_code == 200
+    assert login.headers["cache-control"] == "no-store"
+    assert login.headers["pragma"] == "no-cache"
+
+    admin = client.get(
+        "/api/v1/cms/admin/services",
+        headers={"Authorization": "Bearer invalid-token"},
+    )
+    assert admin.status_code == 401
+    assert admin.headers["cache-control"] == "no-store"
+    assert admin.headers["pragma"] == "no-cache"

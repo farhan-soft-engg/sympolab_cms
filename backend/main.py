@@ -85,6 +85,24 @@ if S3_BUCKET and (not S3_ACCESS_KEY_ID or not S3_SECRET_ACCESS_KEY or not S3_PUB
 s3_client = boto3.client("s3", region_name=S3_REGION, endpoint_url=S3_ENDPOINT_URL, aws_access_key_id=S3_ACCESS_KEY_ID or None, aws_secret_access_key=S3_SECRET_ACCESS_KEY or None) if S3_BUCKET else None
 app.add_middleware(CORSMiddleware, allow_origins=["*"] if "*" in origins else origins, allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 
+@app.middleware("http")
+async def security_response_headers(request: Request, call_next):
+    """Apply baseline browser security headers to API responses."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+    # Never allow browsers or intermediary caches to retain authentication or CMS data.
+    if request.url.path.startswith("/api/v1/auth/") or request.url.path.startswith("/api/v1/cms/admin/"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+    if APP_ENV == "production" and request.url.scheme == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    return response
+
+
 def db():
     session = SessionLocal()
     try: yield session
