@@ -1,9 +1,9 @@
-import os, re, shutil, uuid, hmac
+import os, re, shutil, uuid, hmac, csv, io
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import boto3
 from typing import Any
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request, status
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request, status, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt, JWTError
@@ -179,6 +179,34 @@ def upload_image(request: Request, file: UploadFile = File(...), _: str = Depend
         target.write_bytes(content)
         url = str(request.base_url).rstrip("/") + "/uploads/" + name
     return {"url": url, "filename": name, "size": len(content)}
+
+@app.get("/api/v1/cms/admin/inquiries/export.csv")
+def export_inquiries(_: str = Depends(current_admin), session: Session = Depends(db)):
+    rows = session.scalars(select(Inquiry).order_by(Inquiry.created_at.desc())).all()
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(["ID", "Name", "Email", "Phone", "Service", "Project details", "Status", "Received at"])
+
+    def safe_cell(value):
+        text = "" if value is None else str(value)
+        # Prevent spreadsheet formula execution when staff open the export.
+        if text.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")):
+            return "'" + text
+        return text
+
+    for row in rows:
+        writer.writerow([
+            row.id, safe_cell(row.name), safe_cell(row.email), safe_cell(row.phone),
+            safe_cell(row.service), safe_cell(row.project_details), safe_cell(row.status),
+            row.created_at.isoformat(),
+        ])
+    filename = f"sympolab-inquiries-{datetime.now(timezone.utc).date().isoformat()}.csv"
+    return Response(
+        content="\\ufeff" + output.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
 
 @app.get("/api/v1/cms/admin/{resource}")
 def admin_list(resource: str, _: str = Depends(current_admin), session: Session = Depends(db)):
