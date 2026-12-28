@@ -534,7 +534,9 @@ def test_updating_record_to_another_records_slug_is_rejected_but_own_slug_is_all
 
 
 
-def test_inquiries_support_status_filtered_pagination(client_and_engine):
+def test_inquiries_support_status_filtered_pagination(client_and_engine, monkeypatch):
+    # This test exercises pagination, not the public submission throttle.
+    monkeypatch.setattr(api, "INQUIRY_RATE_LIMIT", 10)
     client, _ = client_and_engine
     headers = admin_headers(client)
     for index in range(7):
