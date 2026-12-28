@@ -138,9 +138,10 @@ def test_contact_inquiry_is_saved_and_visible_only_to_admin(client_and_engine):
         "/api/v1/cms/admin/inquiries", headers=admin_headers(client)
     )
     assert inquiries.status_code == 200
-    assert len(inquiries.json()) == 1
-    assert inquiries.json()[0]["email"] == payload["email"]
-    assert inquiries.json()[0]["status"] == "new"
+    assert inquiries.json()["total"] == 1
+    assert len(inquiries.json()["items"]) == 1
+    assert inquiries.json()["items"][0]["email"] == payload["email"]
+    assert inquiries.json()["items"][0]["status"] == "new"
 
 
 def test_contact_inquiry_validates_email_and_required_details(client_and_engine):
@@ -369,7 +370,7 @@ def test_admin_can_filter_inquiries_by_status(client_and_engine):
         )
         assert response.status_code == 201
     inquiries = client.get("/api/v1/cms/admin/inquiries", headers=headers)
-    completed_id = next(item["id"] for item in inquiries.json() if item["name"] == "Completed message")
+    completed_id = next(item["id"] for item in inquiries.json()["items"] if item["name"] == "Completed message")
     updated = client.patch(
         f"/api/v1/cms/admin/inquiries/{completed_id}",
         headers=headers,
@@ -380,9 +381,9 @@ def test_admin_can_filter_inquiries_by_status(client_and_engine):
     new_only = client.get("/api/v1/cms/admin/inquiries?status_filter=new", headers=headers)
     completed_only = client.get("/api/v1/cms/admin/inquiries?status_filter=completed", headers=headers)
     assert new_only.status_code == 200
-    assert [item["name"] for item in new_only.json()] == ["New message"]
+    assert [item["name"] for item in new_only.json()["items"]] == ["New message"]
     assert completed_only.status_code == 200
-    assert [item["name"] for item in completed_only.json()] == ["Completed message"]
+    assert [item["name"] for item in completed_only.json()["items"]] == ["Completed message"]
 
 
 def test_admin_inquiry_filter_rejects_unknown_status(client_and_engine):
