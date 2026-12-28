@@ -51,8 +51,7 @@
       indicator.textContent="API offline";indicator.className="api-status offline";
     }
   }
-  function fieldHtml(field,value){const [key,label,type]=field, id="field-"+key, val=type==="array"?(Array.isArray(value)?value.join("
-"):(value||"")):(value??"");
+  function fieldHtml(field,value){const [key,label,type]=field, id="field-"+key, val=type==="array"?(Array.isArray(value)?value.join("\n"):(value||"")):(value??"");
     if(type==="boolean")return '<label class="field-check"><input id="'+id+'" type="checkbox" '+(value!==false?"checked":"")+'> '+esc(label)+'</label>';
     if(type==="textarea"||type==="array")return '<label class="field"><span>'+esc(label)+'</span><textarea id="'+id+'" rows="'+(type==="array"?4:3)+'" '+(type==="array"?'placeholder="Enter one item per line"':'')+'>'+esc(val)+'</textarea></label>';
     const inputType=type==="image"?"url":type;
