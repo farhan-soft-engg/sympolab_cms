@@ -119,7 +119,7 @@ def create_inquiry(payload: InquiryCreate, session: Session = Depends(db)):
     session.add(row); session.commit(); session.refresh(row)
     return {"id":row.id,"message":"Inquiry received"}
 
-@app.get("/api/v1/admin/{resource}")
+@app.get("/api/v1/cms/admin/{resource}")
 def admin_list(resource: str, _: str = Depends(current_admin), session: Session = Depends(db)):
     if resource == "inquiries":
         rows = session.scalars(select(Inquiry).order_by(Inquiry.created_at.desc())).all()
@@ -128,14 +128,14 @@ def admin_list(resource: str, _: str = Depends(current_admin), session: Session 
     rows = session.scalars(select(CMSItem).where(CMSItem.resource==key).order_by(CMSItem.id)).all()
     return [serialize(row) for row in rows]
 
-@app.post("/api/v1/admin/{resource}", status_code=201)
+@app.post("/api/v1/cms/admin/{resource}", status_code=201)
 def admin_create(resource: str, payload: dict[str, Any], _: str = Depends(current_admin), session: Session = Depends(db)):
     key = normalize_resource(resource)
     payload.pop("id", None); payload.pop("created_at", None); payload.pop("updated_at", None)
     row = CMSItem(resource=key, data=payload); session.add(row); session.commit(); session.refresh(row)
     return serialize(row)
 
-@app.patch("/api/v1/admin/{resource}/{item_id}")
+@app.patch("/api/v1/cms/admin/{resource}/{item_id}")
 def admin_update(resource: str, item_id: int, payload: dict[str, Any], _: str = Depends(current_admin), session: Session = Depends(db)):
     if resource == "inquiries":
         row = session.get(Inquiry, item_id)
@@ -151,14 +151,14 @@ def admin_update(resource: str, item_id: int, payload: dict[str, Any], _: str = 
     session.commit(); session.refresh(row)
     return serialize(row)
 
-@app.delete("/api/v1/admin/{resource}/{item_id}", status_code=204)
+@app.delete("/api/v1/cms/admin/{resource}/{item_id}", status_code=204)
 def admin_delete(resource: str, item_id: int, _: str = Depends(current_admin), session: Session = Depends(db)):
     key = normalize_resource(resource)
     row = session.scalar(select(CMSItem).where(CMSItem.id==item_id, CMSItem.resource==key))
     if not row: raise HTTPException(404, "Content record not found")
     session.delete(row); session.commit()
 
-@app.post("/api/v1/admin/uploads", status_code=201)
+@app.post("/api/v1/cms/admin/uploads", status_code=201)
 def upload_image(file: UploadFile = File(...), _: str = Depends(current_admin)):
     allowed = {"image/jpeg":".jpg","image/png":".png","image/webp":".webp","image/gif":".gif"}
     if file.content_type not in allowed: raise HTTPException(415, "Only JPG, PNG, WEBP and GIF images are allowed")
