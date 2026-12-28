@@ -75,7 +75,7 @@
     if(isInquiry){
       const email=String(item.email||"");
       const phone=String(item.phone||"");
-      const phoneLink=phone.replace(/[^+\\d]/g,"");
+      const phoneLink=phone.replace(/[^+0-9]/g,"");
       $("editor-fields").innerHTML=
         '<div class="detail-read"><b>'+esc(item.name)+'</b>'+
         '<span>Inquiry #'+esc(item.id)+'</span>'+
