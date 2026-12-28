@@ -68,3 +68,13 @@
 .detail-read label{margin-top:8px}
 .editor-panel .panel-heading p{font-size:11px}
 @media(max-width:700px){.field-inline{align-items:stretch}.file-input{max-width:100%;width:100%}.editor-fields{gap:13px}}
+
+.api-status{display:inline-flex;align-items:center;gap:8px;font-size:11px;color:#aebdd2}
+.api-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#94a3b8}
+.api-status.online:before{background:#35c59a}
+.api-status.offline:before{background:#ef6877}
+.api-status.checking:before{background:#e8b95a}
+.record-search{display:block;margin:0 0 12px}
+.record-search input{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fbfcfe;color:#172943;font:13px "DM Sans",sans-serif;outline:none}
+.record-search input:focus{border-color:#7ca6eb;box-shadow:0 0 0 3px #2463df15}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
