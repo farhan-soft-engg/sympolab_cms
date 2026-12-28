@@ -101,3 +101,9 @@
 @media(max-width:1100px){.overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.overview-card{min-height:116px;padding:13px}.overview-card strong{font-size:25px}}
 @media(max-width:390px){.overview-grid{grid-template-columns:1fr 1fr}.overview-card{padding:11px}}
+
+
+/* Image field actions */
+.image-clear{justify-self:start;border:1px solid #f0cbd0;border-radius:8px;background:#fff7f7;color:#a83243;padding:7px 10px;font-size:11px;font-weight:700}
+.image-clear:hover{background:#ffeded}
+.image-clear[hidden]{display:none}
