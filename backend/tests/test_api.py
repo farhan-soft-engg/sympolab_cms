@@ -1,4 +1,7 @@
+import io
+
 import pytest
+from PIL import Image
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -300,19 +303,71 @@ def test_image_upload_requires_admin_authentication(client_and_engine):
     assert response.status_code == 401
 
 
-def test_image_upload_accepts_png_and_returns_public_url(client_and_engine, monkeypatch, tmp_path):
+def make_test_image(image_format: str) -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", (2, 2), color="white").save(buffer, format=image_format)
+    return buffer.getvalue()
+
+
+def test_image_upload_accepts_valid_png_and_returns_public_url(client_and_engine, monkeypatch, tmp_path):
     client, _ = client_and_engine
     monkeypatch.setattr(api, "UPLOAD_DIR", tmp_path)
-    png_signature = bytes([137, 80, 78, 71, 13, 10, 26, 10])
+    png = make_test_image("PNG")
     response = client.post(
         "/api/v1/cms/admin/uploads",
         headers=admin_headers(client),
-        files={"file": ("pixel.png", png_signature, "image/png")},
+        files={"file": ("pixel.png", png, "image/png")},
     )
     assert response.status_code == 201
     assert response.json()["url"].endswith(".png")
-    assert (tmp_path / response.json()["filename"]).read_bytes() == png_signature
+    assert (tmp_path / response.json()["filename"]).read_bytes() == png
 
+
+def test_image_upload_rejects_truncated_image_with_valid_signature(client_and_engine):
+    client, _ = client_and_engine
+    truncated_png = bytes([137, 80, 78, 71, 13, 10, 26, 10])
+    response = client.post(
+        "/api/v1/cms/admin/uploads",
+        headers=admin_headers(client),
+        files={"file": ("truncated.png", truncated_png, "image/png")},
+    )
+    assert response.status_code == 415
+
+
+def test_image_upload_rejects_content_type_mismatch_and_unsupported_type(client_and_engine):
+    client, _ = client_and_engine
+    headers = admin_headers(client)
+    png_as_jpeg = client.post(
+        "/api/v1/cms/admin/uploads",
+        headers=headers,
+        files={"file": ("fake.jpg", make_test_image("PNG"), "image/jpeg")},
+    )
+    unsupported = client.post(
+        "/api/v1/cms/admin/uploads",
+        headers=headers,
+        files={"file": ("file.svg", b"<svg/>", "image/svg+xml")},
+    )
+    assert png_as_jpeg.status_code == 415
+    assert unsupported.status_code == 415
+
+
+def test_image_upload_accepts_supported_image_formats(client_and_engine, monkeypatch, tmp_path):
+    client, _ = client_and_engine
+    monkeypatch.setattr(api, "UPLOAD_DIR", tmp_path)
+    headers = admin_headers(client)
+    for image_format, mime, suffix in (
+        ("JPEG", "image/jpeg", ".jpg"),
+        ("PNG", "image/png", ".png"),
+        ("WEBP", "image/webp", ".webp"),
+        ("GIF", "image/gif", ".gif"),
+    ):
+        response = client.post(
+            "/api/v1/cms/admin/uploads",
+            headers=headers,
+            files={"file": (f"valid{suffix}", make_test_image(image_format), mime)},
+        )
+        assert response.status_code == 201
+        assert response.json()["url"].endswith(suffix)
 
 def test_image_upload_rejects_mismatched_signature_and_unsupported_type(client_and_engine):
     client, _ = client_and_engine
