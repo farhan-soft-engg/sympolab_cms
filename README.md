@@ -44,7 +44,7 @@ With the backend environment active:
 python seed_data.py
 ```
 
-This creates starter Services, How We Work steps, Contact Settings and section records only when those collections are empty. Replace all sample copy and contact details with verified company information before publishing.
+This inserts missing starter records for Services, How We Work, Home and About content, plus Sections and Contact Settings. It is safe to rerun: existing records and administrator edits are preserved, and missing About Mission, Vision and Why Choose Us blocks are added. Contact Settings remain a single record and are not duplicated. Replace all sample copy and contact details with verified company information before publishing.
 
 ## Admin dashboard
 
