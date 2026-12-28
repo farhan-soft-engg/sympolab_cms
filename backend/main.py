@@ -11,7 +11,13 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import create_engine, String, Integer, DateTime, JSON, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session, sessionmaker
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./sympolab.db")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./sympolab.db").strip()
+# Render and many managed PostgreSQL providers expose postgres:// or postgresql:// URLs.
+# Pin SQLAlchemy to the installed psycopg v3 driver for consistent production startup.
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgres://"):]
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgresql://"): ]
 SECRET_KEY = os.getenv("SECRET_KEY", "CHANGE-ME-BEFORE-DEPLOYMENT")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "720"))
