@@ -73,7 +73,7 @@
     $("list-title").textContent="Website at a glance";
     $("list-description").textContent="Live content publishing and visitor inquiry statistics.";
     $("export-inquiries").hidden=true;$("new-record").hidden=true;$("inquiry-filter-wrap").hidden=true;$("inquiry-pagination").hidden=true;
-    $("record-search").value="";$("record-search").parentElement.hidden=true;
+    $("record-search").value="";$("record-search").parentElement.hidden=true;inquirySearch="";if(inquirySearchTimer)clearTimeout(inquirySearchTimer);
     $("editor-panel").hidden=true;$("content-layout").classList.add("dashboard-mode");
     $("records").innerHTML='<div class="empty">Loading dashboard statistics…</div>';
     try{
