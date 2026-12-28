@@ -208,6 +208,21 @@ def export_inquiries(_: str = Depends(current_admin), session: Session = Depends
     )
 
 
+@app.get("/api/v1/cms/admin/dashboard/summary")
+def admin_dashboard_summary(_: str = Depends(current_admin), session: Session = Depends(db)):
+    """Return authenticated content and inquiry counts for the CMS overview."""
+    content = {}
+    for resource in ("sections", "blocks", "services", "process_steps", "team", "contact_settings", "projects"):
+        rows = session.scalars(select(CMSItem).where(CMSItem.resource == resource)).all()
+        published = sum(1 for row in rows if (row.data or {}).get("is_published", True))
+        content[resource] = {"total": len(rows), "published": published, "draft": len(rows) - published}
+    inquiry_rows = session.scalars(select(Inquiry)).all()
+    inquiries = {"total": len(inquiry_rows)}
+    for inquiry_status in ("new", "in_progress", "completed", "spam"):
+        inquiries[inquiry_status] = sum(1 for row in inquiry_rows if row.status == inquiry_status)
+    return {"inquiries": inquiries, "content": content}
+
+
 @app.get("/api/v1/cms/admin/{resource}")
 def admin_list(resource: str, status_filter: str | None = None, _: str = Depends(current_admin), session: Session = Depends(db)):
     if resource == "inquiries":

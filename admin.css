@@ -82,3 +82,22 @@
 .panel-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.secondary{border:1px solid #cbd8eb;border-radius:10px;padding:10px 13px;background:#fff;color:#24518f;font-size:12px;font-weight:700;min-height:42px}.secondary:hover{background:#f3f7ff}.secondary:disabled{opacity:.55;cursor:wait}.secondary[hidden]{display:none}
 
 .record-tools{display:flex;gap:10px;align-items:center;margin-bottom:12px}.record-tools .record-search{flex:1;margin:0}.filter-label select{min-height:42px;max-width:150px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fbfcfe;color:#263854;font:12px "DM Sans",sans-serif}.filter-label[hidden]{display:none}@media(max-width:460px){.record-tools{align-items:stretch;flex-direction:column}.filter-label select{width:100%;max-width:none}}
+
+
+/* CMS dashboard overview */
+.content-layout.dashboard-mode{grid-template-columns:minmax(0,1fr)}
+.content-layout.dashboard-mode .editor-panel{display:none}
+.content-layout.dashboard-mode .records-panel{width:100%}
+.overview-section{margin:8px 0 30px}
+.overview-section h3{margin:0 0 14px;font:700 16px "Space Grotesk",sans-serif;color:#172943}
+.overview-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.overview-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:126px;padding:17px;border:1px solid var(--line);border-radius:13px;background:#fff;text-align:left;color:#203550;transition:border-color .15s,transform .15s,box-shadow .15s}
+.overview-card:hover{border-color:#9bb8ed;transform:translateY(-2px);box-shadow:0 10px 24px #1c35550b}
+.overview-card span{font-size:11px;color:var(--muted);font-weight:700}
+.overview-card strong{font:700 29px "Space Grotesk",sans-serif;letter-spacing:-.04em;color:#142b4a}
+.overview-card small{font-size:10px;color:#6e819d;line-height:1.5}
+.overview-card em{font-size:10px;font-style:normal;color:var(--blue);font-weight:700;margin-top:auto}
+.overview-card.total-card{background:linear-gradient(145deg,#f1f6ff,#f0fbfb);border-color:#d9e6f7}
+@media(max-width:1100px){.overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.overview-card{min-height:116px;padding:13px}.overview-card strong{font-size:25px}}
+@media(max-width:390px){.overview-grid{grid-template-columns:1fr 1fr}.overview-card{padding:11px}}

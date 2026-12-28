@@ -34,13 +34,13 @@
     <section class="workspace">
       <header class="topbar"><div><p class="eyebrow">WEBSITE MANAGEMENT</p><h1 id="page-title">Overview</h1></div><a class="site-link" href="./index.html" target="_blank" rel="noreferrer">View website ↗</a></header>
       <div id="notice" class="notice" role="status"></div>
-      <section class="content-layout">
+      <section id="content-layout" class="content-layout">
         <div class="records-panel">
           <div class="panel-heading"><div><h2 id="list-title">Content</h2><p class="muted" id="list-description">Manage published website content.</p></div><div class="panel-actions"><button id="export-inquiries" class="secondary" type="button" hidden>Export CSV ↓</button><button id="new-record" class="primary">＋ Add new</button></div></div>
           <div class="record-tools"><label class="record-search"><span class="sr-only">Search records</span><input id="record-search" type="search" placeholder="Search this section…" autocomplete="off"></label><label id="inquiry-filter-wrap" class="filter-label" hidden><span class="sr-only">Filter inquiries by status</span><select id="inquiry-filter"><option value="">All statuses</option><option value="new">New</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="spam">Spam</option></select></label></div>
           <div id="records" class="records"><div class="empty">Choose a section to get started.</div></div>
         </div>
-        <div class="editor-panel">
+        <div id="editor-panel" class="editor-panel">
           <div class="panel-heading"><div><h2 id="editor-title">Content editor</h2><p class="muted" id="editor-description">Choose a record or add new content.</p></div></div>
           <form id="editor-form" novalidate>
             <div id="editor-fields" class="editor-fields"><p class="empty">Select a record to edit, or add new content.</p></div>

@@ -392,3 +392,24 @@ def test_admin_inquiry_filter_rejects_unknown_status(client_and_engine):
         headers=admin_headers(client),
     )
     assert response.status_code == 422
+
+
+def test_admin_dashboard_summary_requires_authentication_and_counts_content(client_and_engine):
+    client, engine = client_and_engine
+    assert client.get("/api/v1/cms/admin/dashboard/summary").status_code == 401
+    with Session(engine) as session:
+        session.add_all([
+            api.CMSItem(resource="services", data={"title": "Published service", "is_published": True}),
+            api.CMSItem(resource="services", data={"title": "Draft service", "is_published": False}),
+            api.CMSItem(resource="projects", data={"title": "Published project", "is_published": True}),
+            api.Inquiry(name="New inquiry", email="new@example.com", project_details="Please contact me.", status="new"),
+            api.Inquiry(name="Done inquiry", email="done@example.com", project_details="Project details here.", status="completed"),
+        ])
+        session.commit()
+    response = client.get("/api/v1/cms/admin/dashboard/summary", headers=admin_headers(client))
+    assert response.status_code == 200
+    data = response.json()
+    assert data["inquiries"] == {"total": 2, "new": 1, "in_progress": 0, "completed": 1, "spam": 0}
+    assert data["content"]["services"] == {"total": 2, "published": 1, "draft": 1}
+    assert data["content"]["projects"] == {"total": 1, "published": 1, "draft": 0}
+    assert data["content"]["team"] == {"total": 0, "published": 0, "draft": 0}
