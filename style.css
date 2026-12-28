@@ -645,3 +645,5 @@ textarea { min-height: 120px; }
 @media(max-width:760px){.hero-cms-image{min-height:260px;max-height:380px;border-radius:14px}}
 
 .process-step-image{display:block;width:100%;max-width:190px;height:96px;object-fit:cover;border:1px solid var(--line);border-radius:6px;margin:0 0 12px}.process-title{min-width:0}@media(max-width:760px){.process-step-image{max-width:100%;height:130px}}
+
+.project-details{margin:12px 0 4px;color:var(--muted);font-size:12px;line-height:1.7}.project-details summary{width:max-content;cursor:pointer;color:#8fb9f3;font-size:11px;font-weight:600;list-style-position:inside}.project-details[open] summary{margin-bottom:8px}.project-details p{margin:0;white-space:pre-line}
