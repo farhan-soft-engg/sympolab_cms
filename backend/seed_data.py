@@ -1,6 +1,6 @@
 """Seed the CMS with the current SympoLab website content.
 Run from backend/: python seed_data.py
-Existing resources are left untouched; remove records manually before reseeding.
+Seeding is incremental: existing administrator-edited records are preserved.
 """
 from sqlalchemy import select
 from main import CMSItem, SessionLocal
