@@ -41,10 +41,15 @@ jobs:
           esac
           printf 'window.SYMPOLAB_API = "%s";\n' "${SYMPOLAB_API_URL%/}" > config.js
 
+      - name: Prepare static website files
+        run: |
+          mkdir _site
+          cp index.html style.css app.js config.js admin.html admin.css admin.js service.html service.css service.js sympolab_logo.jpg _site/
+
       - name: Upload static website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
