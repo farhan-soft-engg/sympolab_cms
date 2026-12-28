@@ -149,3 +149,43 @@ def test_contact_inquiry_validates_email_and_required_details(client_and_engine)
         json={"name": "A", "email": "not-an-email", "project_details": "Hi"},
     )
     assert response.status_code == 422
+
+
+
+def test_public_settings_ignores_unpublished_contact_settings(client_and_engine):
+    client, engine = client_and_engine
+    with Session(engine) as session:
+        session.add_all(
+            [
+                api.CMSItem(
+                    resource="contact_settings",
+                    data={"company_name": "Draft Company", "email": "draft@example.com", "is_published": False},
+                ),
+                api.CMSItem(
+                    resource="contact_settings",
+                    data={"company_name": "Published Company", "email": "hello@example.com", "is_published": True},
+                ),
+            ]
+        )
+        session.commit()
+
+    response = client.get("/api/v1/public/settings")
+    assert response.status_code == 200
+    assert response.json()["company_name"] == "Published Company"
+    assert response.json()["email"] == "hello@example.com"
+
+
+def test_public_settings_returns_empty_when_all_contact_settings_are_unpublished(client_and_engine):
+    client, engine = client_and_engine
+    with Session(engine) as session:
+        session.add(
+            api.CMSItem(
+                resource="contact_settings",
+                data={"company_name": "Draft Company", "is_published": False},
+            )
+        )
+        session.commit()
+
+    response = client.get("/api/v1/public/settings")
+    assert response.status_code == 200
+    assert response.json() == {}
