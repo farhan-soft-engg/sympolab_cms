@@ -19,6 +19,11 @@ jobs:
         run: pip install -r backend/requirements-dev.txt
       - name: Compile backend
         run: python -m py_compile backend/main.py backend/seed_data.py
+      - name: Verify database migrations
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite:///./migration-test.db
+        run: alembic upgrade head
       - name: Run backend API tests
         working-directory: backend
         env:

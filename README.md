@@ -22,7 +22,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-The API is available at http://127.0.0.1:8000 and interactive docs at http://127.0.0.1:8000/docs. The development database defaults to SQLite. For deployment, set `DATABASE_URL` to a PostgreSQL connection string.
+The API is available at http://127.0.0.1:8000 and interactive docs at http://127.0.0.1:8000/docs. The development database defaults to SQLite. Database tables are created and updated only through Alembic migrations; run `alembic upgrade head` from `backend/` before starting the API. For deployment, set `DATABASE_URL` to a PostgreSQL connection string and run the same migration command as a release step before starting the service.
 
 ### Configure credentials
 
