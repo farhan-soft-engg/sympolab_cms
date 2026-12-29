@@ -23,6 +23,7 @@
     "general-settings":[["site_name","Website name","text"],["tagline","Brand tagline","text"],["logo_url","Logo image","image"],["favicon_url","Favicon URL","url"],["meta_title","Default SEO title","text"],["meta_description","Default SEO description","textarea"],["og_image_url","Social sharing image","image"],["canonical_url","Canonical website URL","url"],["is_published","Published","boolean"]]
   };
   let api=window.SYMPOLAB_API||localStorage.getItem("sympolab_api")||"http://127.0.0.1:8000", token=sessionStorage.getItem("sympolab_token")||"", current="overview", selectedId=null, currentRows=[], inquiryPage=1, inquiryPages=1, inquiryTotal=0, inquirySearch="", auditSearch="", inquirySearchTimer=null, auditSearchTimer=null;
+  $("api-url").value=api;
   const endpoint=p=>api.replace(/\/$/,"")+"/api/v1/cms/"+p;
   const headers=()=>({"Authorization":"Bearer "+token});
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
