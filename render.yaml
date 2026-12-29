@@ -4,6 +4,8 @@ services:
     runtime: docker
     rootDir: backend
     dockerfilePath: ./Dockerfile
+    # Explicit plain shell command avoids malformed dashboard command overrides.
+    dockerCommand: '/bin/sh -c "alembic upgrade head && exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-10000}"'
     plan: free
     healthCheckPath: /api/health
     autoDeploy: true
