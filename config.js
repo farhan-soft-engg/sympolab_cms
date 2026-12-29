@@ -1,3 +1,2 @@
-// Set this to the deployed FastAPI origin before publishing.
-// Example: window.SYMPOLAB_API = "https://api.example.com";
-window.SYMPOLAB_API = window.SYMPOLAB_API || "http://127.0.0.1:8000";
+// Public CMS API used by the GitHub Pages service-detail pages.
+window.SYMPOLAB_API = window.SYMPOLAB_API || "https://sympolab-cms-api.onrender.com";
