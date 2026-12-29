@@ -40,13 +40,13 @@ Admin authentication is throttled to five failed attempts per client-IP/username
 
 ### Add starter CMS content
 
-With the backend environment active:
+On Render, the Docker startup command runs `python seed_data.py` automatically after database migrations and before the API starts, so no Render Shell access is required. For local development, run the command below from `backend/` when you want to populate a fresh database:
 
 ```bash
 python seed_data.py
 ```
 
-This inserts missing starter records for Services, How We Work, Home and About content, plus Sections and Contact Settings. It is safe to rerun: existing records and administrator edits are preserved, and missing About Mission, Vision and Why Choose Us blocks are added. Contact Settings remain a single record and are not duplicated. Replace all sample copy and contact details with verified company information before publishing.
+The seeder inserts missing starter records for Services, How We Work, Home and About content, plus Sections and Contact Settings. It is safe to rerun: existing records and administrator edits are preserved, and missing starter records are added. Contact Settings remain a single record and are not duplicated. Replace all sample copy and contact details with verified company information before publishing.
 
 ## Admin dashboard
 
@@ -89,7 +89,7 @@ A starter Render Blueprint is included at `render.yaml`. It defines the Docker-b
 4. Set `CORS_ORIGINS` to the exact origin serving the website/admin, for example `https://farhan-soft-engg.github.io` (origin only; do not include `/sympolab_cms/`). Add any custom domain origin if you use one.
 5. Configure S3-compatible storage before relying on image uploads: set `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT_URL` when required, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `S3_PUBLIC_BASE_URL`. Keep the bucket's public/CDN access policy appropriately restricted and verify the public base URL serves uploaded images. The API intentionally returns an error for uploads in production when object storage is not configured.
 6. After Render provisions the API, copy its HTTPS service URL into `config.js` as `window.SYMPOLAB_API`. Use that same API URL in the admin dashboard login screen. Then deploy the static frontend files to GitHub Pages or another static host.
-7. Run `python seed_data.py` against the production database once, using the same `DATABASE_URL` and production dependencies, to add starter content. Replace all sample text and contact details before publishing.
+7. The API container automatically runs database migrations and then the safe starter-content seeder before accepting traffic. No paid Render Shell access or manual seed command is required. Replace all sample text and contact details before publishing.
 
 **Cost and account note:** review Render's current pricing and database retention limits before provisioning. This repository change only prepares deployment configuration; it does not create Render resources, purchase a plan, configure your secrets, or publish a live API.
 
