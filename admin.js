@@ -130,7 +130,19 @@
   $("resource-nav").addEventListener("click",e=>{const b=e.target.closest("[data-resource]");if(b)load(b.dataset.resource);});
   $("records").addEventListener("click",e=>{
     const target=e.target.closest("[data-overview-resource]");
-    if(target){load(target.dataset.overviewResource);return;}
+    if(target){
+      // Dashboard summary uses API field names (underscores), while the
+      // sidebar uses the CMS route slugs (hyphens). Normalize both here.
+      const resourceAliases={
+        process_steps:"process-steps",
+        contact_settings:"contact-settings",
+        general_settings:"general-settings"
+      };
+      const resource=resourceAliases[target.dataset.overviewResource]||target.dataset.overviewResource;
+      if(resources.some(item=>item[0]===resource))load(resource);
+      else notice("This dashboard section is not available yet.","error");
+      return;
+    }
     const filter=e.target.closest("[data-overview-filter]");
     if(filter){$("inquiry-filter").value=filter.dataset.overviewFilter;load("inquiries");}
   });
