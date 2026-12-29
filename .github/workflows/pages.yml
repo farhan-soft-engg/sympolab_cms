@@ -65,7 +65,7 @@ jobs:
       - name: Prepare static website files
         run: |
           mkdir _site
-          cp index.html style.css app.js config.js admin.html admin.css admin.js service.html service.css service.js sympolab_logo.jpg _site/
+          cp index.html style.css app.js config.js admin.html admin.css admin.js service.html service.css service.js quote.html quote.css quote.js sympolab_logo.jpg _site/
 
       - name: Upload static website
         uses: actions/upload-pages-artifact@v4
