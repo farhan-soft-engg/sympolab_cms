@@ -4,11 +4,11 @@
 <body><header><a href="./index.html"><img src="./sympolab_logo.jpg" alt="SympoLab"></a><a class="back" href="./index.html#services">← All services</a></header>
 <main class="quote-main"><p class="eyebrow">SYMPOLAB / PROJECT INQUIRY</p><h1>Let's discuss your project.</h1><p class="intro">Tell us a little about what you need. Our team will review your request and get back to you.</p>
 <form id="quote-form" class="quote-form">
-<label>Your name<input name="name" required minlength="2" maxlength="160" autocomplete="name" placeholder="Your full name"></label>
-<label>Email address<input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com"></label>
-<label>Phone number <span class="optional">(optional)</span><input name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="+880…"></label>
-<label>Service<select name="service" id="service-choice" required><option value="">Choose a service</option><option>Web Application Development</option><option>Software &amp; ERP Solutions</option><option>API &amp; Backend Engineering</option><option>Mobile App Development</option><option>UI/UX Design</option><option>IT Consultancy</option><option>Other</option></select></label>
-<label>Project details<textarea name="project_details" required minlength="5" maxlength="10000" rows="6" placeholder="What are you looking to build? Include goals, key features, or requirements."></textarea></label>
+<label>Your name <span class="required-mark" aria-hidden="true">*</span><input name="name" type="text" required minlength="2" maxlength="160" autocomplete="name" placeholder="Your full name"></label>
+<label>Email address <span class="required-mark" aria-hidden="true">*</span><input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com"></label>
+<label>Phone number <span class="required-mark" aria-hidden="true">*</span><input name="phone" type="tel" required minlength="7" maxlength="40" pattern="[+0-9][0-9+(). -]{5,39}" autocomplete="tel" placeholder="+8801XXXXXXXXX" title="Enter a valid phone number with 7 to 15 digits."></label>
+<label>Service <span class="required-mark" aria-hidden="true">*</span><select name="service" id="service-choice" required><option value="">Choose a service</option><option>Web Application Development</option><option>Software &amp; ERP Solutions</option><option>API &amp; Backend Engineering</option><option>Mobile App Development</option><option>UI/UX Design</option><option>IT Consultancy</option><option>Other</option></select></label>
+<label>Project details <span class="required-mark" aria-hidden="true">*</span><textarea name="project_details" required minlength="5" maxlength="10000" rows="6" placeholder="What are you looking to build? Include goals, key features, or requirements."></textarea></label>
 <div class="website-field" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
 <button class="cta" type="submit" id="quote-submit">Submit inquiry ↗</button><p id="quote-status" class="quote-status" role="status" aria-live="polite"></p>
 <p class="privacy-note">Your request will be recorded in the SympoLab inquiry dashboard.</p></form></main></body></html>
