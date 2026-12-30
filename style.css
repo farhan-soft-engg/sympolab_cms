@@ -913,7 +913,7 @@ main>[data-page-section]{order:999}
 .header { width:min(1752px,calc(100% - 120px)); justify-content:flex-start; gap:clamp(24px,4vw,58px); }
 .brand-lockup { display:flex; align-items:center; gap:0; min-width:0; margin-left:-25px; }
 .brand-description { margin-left:-14px; }
-.header .brand-image { flex:0 0 auto; width:116px; height:58px; background:transparent; border:0; border-radius:0; }
+.header .brand-image { position:relative; left:10px; flex:0 0 auto; width:116px; height:58px; background:transparent; border:0; border-radius:0; }
 .header .brand-image img { object-fit:contain; object-position:left center; }
 .brand-description { max-width:245px; margin:0 0 0 -8px; color:#5e6e84; font-size:11px; line-height:1.55; }
 .header .nav { margin-left:auto; }
