@@ -801,3 +801,55 @@ main>[data-page-section]{order:999}
   .hero-art { height: 270px; }
   .float-card { max-width: 82%; }
 }
+
+
+/* Mobile treatment for the “What we can build for you” callout. */
+@media (max-width: 680px) {
+  .build-cta {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin: 22px 0 0;
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 18px;
+    overflow: hidden;
+    border-radius: 14px;
+  }
+  .build-cta > div,
+  .build-cta > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .build-cta h3 {
+    max-width: 100%;
+    margin: 9px 0 0;
+    font-size: clamp(22px, 6.5vw, 28px);
+    line-height: 1.2;
+    letter-spacing: -.035em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .build-cta p {
+    max-width: 100%;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .build-cta .button {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-height: 46px;
+    margin: 0;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+}
+@media (max-width: 380px) {
+  .build-cta { padding: 19px 16px; gap: 15px; }
+  .build-cta h3 { font-size: 22px; }
+}
