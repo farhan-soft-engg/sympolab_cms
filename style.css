@@ -1294,3 +1294,61 @@ main>[data-page-section]{order:999}
     column-gap: 10px;
   }
 }
+
+
+/* Phone alignment fix: keep the Services and Process headings inside the
+   same centered content column as the rest of their sections. */
+@media (max-width: 680px) {
+  #services.section-wrap,
+  .process-section.section-wrap {
+    box-sizing: border-box;
+    width: calc(100% - 36px) !important;
+    max-width: 560px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    min-width: 0;
+  }
+  #services .section-heading,
+  .process-section .section-heading {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  #services .section-heading > div,
+  .process-section .section-heading > div,
+  #services .section-heading h2,
+  .process-section .section-heading h2 {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  #services .section-heading h2,
+  .process-section .section-heading h2 {
+    font-size: clamp(30px, 8vw, 38px) !important;
+    line-height: 1.12;
+    letter-spacing: -.04em;
+    overflow-wrap: normal;
+    word-break: normal;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 380px) {
+  #services.section-wrap,
+  .process-section.section-wrap {
+    width: calc(100% - 28px) !important;
+  }
+  #services .section-heading h2,
+  .process-section .section-heading h2 {
+    font-size: 29px !important;
+  }
+}
