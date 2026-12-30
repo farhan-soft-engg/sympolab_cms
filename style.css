@@ -1352,3 +1352,79 @@ main>[data-page-section]{order:999}
     font-size: 29px !important;
   }
 }
+
+
+/* Definitive narrow-screen heading containment for Services and Process. */
+@media screen and (max-width: 680px) {
+  #services.section-wrap,
+  section.process-section.section-wrap {
+    display: block !important;
+    box-sizing: border-box !important;
+    width: calc(100% - 40px) !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin-inline: auto !important;
+    padding-inline: 0 !important;
+    overflow: visible !important;
+  }
+
+  #services .section-heading,
+  section.process-section .section-heading {
+    display: block !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 0 28px !important;
+    padding: 0 !important;
+  }
+
+  #services .section-heading > div,
+  section.process-section .section-heading > div {
+    display: block !important;
+    box-sizing: border-box !important;
+    flex: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #services .section-heading h2,
+  section.process-section .section-heading h2 {
+    display: block !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 14px 0 0 !important;
+    padding: 0 !important;
+    font-size: clamp(25px, 7.2vw, 34px) !important;
+    line-height: 1.13 !important;
+    letter-spacing: -.035em !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    text-wrap: initial !important;
+  }
+
+  #services .section-heading > p,
+  section.process-section .section-heading > p {
+    display: block !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 14px 0 0 !important;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  #services.section-wrap,
+  section.process-section.section-wrap {
+    width: calc(100% - 32px) !important;
+  }
+  #services .section-heading h2,
+  section.process-section .section-heading h2 {
+    font-size: 25px !important;
+  }
+}
