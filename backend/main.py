@@ -546,12 +546,81 @@ def validate_content_payload(session: Session, resource_key: str, payload: dict[
             raise HTTPException(409, f"A {resource_key[:-1]} with this URL slug already exists")
 
 
+def section_rows_in_order(session: Session):
+    rows = session.scalars(select(CMSItem).where(CMSItem.resource == "sections")).all()
+    return sorted(rows, key=lambda row: (int((row.data or {}).get("sort_order") or 999999), row.id))
+
+
+def normalize_section_ranks(session: Session):
+    """Keep homepage section ranks consecutive after every change."""
+    rows = section_rows_in_order(session)
+    for rank, row in enumerate(rows, start=1):
+        data = dict(row.data or {})
+        if data.get("sort_order") != rank:
+            data["sort_order"] = rank
+            row.data = data
+            row.updated_at = datetime.now(timezone.utc)
+
+
+def insert_section_rank(session: Session, payload: dict[str, Any]):
+    rows = section_rows_in_order(session)
+    try:
+        requested = int(payload.get("sort_order") or len(rows) + 1)
+    except (TypeError, ValueError):
+        raise HTTPException(422, "Display order must be a whole number")
+    rank = max(1, min(requested, len(rows) + 1))
+    for row in reversed(rows):
+        data = dict(row.data or {})
+        current = int(data.get("sort_order") or 999999)
+        if current >= rank:
+            data["sort_order"] = current + 1
+            row.data = data
+            row.updated_at = datetime.now(timezone.utc)
+    payload["sort_order"] = rank
+
+
+def move_section_rank(session: Session, row: CMSItem, data: dict[str, Any], requested: Any):
+    rows = section_rows_in_order(session)
+    try:
+        new_rank = int(requested)
+    except (TypeError, ValueError):
+        raise HTTPException(422, "Display order must be a whole number")
+    new_rank = max(1, min(new_rank, len(rows)))
+    old_rank = int((row.data or {}).get("sort_order") or new_rank)
+    if new_rank < old_rank:
+        for other in rows:
+            if other.id != row.id:
+                other_data = dict(other.data or {})
+                rank = int(other_data.get("sort_order") or 999999)
+                if new_rank <= rank < old_rank:
+                    other_data["sort_order"] = rank + 1
+                    other.data = other_data
+                    other.updated_at = datetime.now(timezone.utc)
+    elif new_rank > old_rank:
+        for other in rows:
+            if other.id != row.id:
+                other_data = dict(other.data or {})
+                rank = int(other_data.get("sort_order") or 999999)
+                if old_rank < rank <= new_rank:
+                    other_data["sort_order"] = rank - 1
+                    other.data = other_data
+                    other.updated_at = datetime.now(timezone.utc)
+    data["sort_order"] = new_rank
+    row.data = data
+    normalize_section_ranks(session)
+
+
 @app.post("/api/v1/cms/admin/{resource}", status_code=201)
 def admin_create(resource: str, payload: dict[str, Any], actor: str = Depends(current_admin), session: Session = Depends(db)):
     key = normalize_resource(resource)
     payload.pop("id", None); payload.pop("created_at", None); payload.pop("updated_at", None)
     validate_content_payload(session, key, payload)
-    row = CMSItem(resource=key, data=payload); session.add(row); session.flush(); record_audit(session, actor, "create", key, row.id); session.commit(); session.refresh(row)
+    if key == "sections":
+        insert_section_rank(session, payload)
+    row = CMSItem(resource=key, data=payload); session.add(row); session.flush()
+    if key == "sections":
+        normalize_section_ranks(session)
+    record_audit(session, actor, "create", key, row.id); session.commit(); session.refresh(row)
     return serialize(row)
 
 @app.patch("/api/v1/cms/admin/{resource}/{item_id}")
@@ -567,7 +636,11 @@ def admin_update(resource: str, item_id: int, payload: dict[str, Any], actor: st
     data = dict(row.data or {}); data.update(payload)
     for field in ("id","created_at","updated_at"): data.pop(field, None)
     validate_content_payload(session, key, data, exclude_id=row.id)
-    row.data = data; row.updated_at = datetime.now(timezone.utc)
+    if key == "sections" and "sort_order" in payload:
+        move_section_rank(session, row, data, data.get("sort_order"))
+    else:
+        row.data = data
+        row.updated_at = datetime.now(timezone.utc)
     record_audit(session, actor, "update", key, row.id)
     session.commit(); session.refresh(row)
     return serialize(row)
@@ -578,7 +651,11 @@ def admin_delete(resource: str, item_id: int, actor: str = Depends(current_admin
     row = session.scalar(select(CMSItem).where(CMSItem.id==item_id, CMSItem.resource==key))
     if not row: raise HTTPException(404, "Content record not found")
     record_audit(session, actor, "delete", key, row.id)
-    session.delete(row); session.commit()
+    session.delete(row)
+    session.flush()
+    if key == "sections":
+        normalize_section_ranks(session)
+    session.commit()
 
 
 from fastapi.staticfiles import StaticFiles
