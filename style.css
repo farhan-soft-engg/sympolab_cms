@@ -911,7 +911,7 @@ main>[data-page-section]{order:999}
 
 /* Brand-led header, calmer hero treatment and a more useful footer. */
 .header { width:min(1752px,calc(100% - 120px)); justify-content:flex-start; gap:clamp(24px,4vw,58px); }
-.brand-lockup { display:flex; align-items:center; gap:2px; min-width:0; margin-left:-70px; }
+.brand-lockup { display:flex; align-items:center; gap:2px; min-width:0; margin-left:-55px; }
 .brand-description { margin-left:-8px; }
 .header .brand-image { flex:0 0 auto; width:116px; height:58px; background:transparent; border:0; border-radius:0; }
 .header .brand-image img { object-fit:contain; object-position:left center; }
