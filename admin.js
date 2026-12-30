@@ -1,7 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const resources = [
-    ["sections","Sections","Page visibility and ordering"],
+    ["sections","Page sections","Global homepage and menu order"],
     ["blocks","Content blocks","Home, About and page copy"],
     ["services","Services","Service cards and detail pages"],
     ["process-steps","How we work","Workflow steps and ordering"],
@@ -13,7 +13,7 @@
     ["audit-log","Audit log","Administrator activity and change history"]
   ];
   const schemas = {
-    sections:[["section_key","Section key (unique slug)","text"],["title","Display title","text"],["description","Description","textarea"],["position","Display position","select"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
+    sections:[["section_key","Section key (unique slug)","text"],["title","Display title","text"],["description","Description","textarea"],["sort_order","Display order (number)","number"],["is_published","Published","boolean"]],
     blocks:[["block_key","Block key","text"],["section_key","Section","text"],["label","Eyebrow / label","text"],["title","Title","text"],["subtitle","Subtitle","text"],["description","Description","textarea"],["body","Body content","textarea"],["image_url","Image URL","image"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
     services:[["slug","URL slug","text"],["no","Number","text"],["title","Service title","text"],["short_description","Card description","textarea"],["description","Full description","textarea"],["image_url","Service image","image"],["features","Features (one per line)","array"],["technologies","Technologies (one per line)","array"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
     "process-steps":[["no","Step number","text"],["title","Step title","text"],["subtitle","Subtitle","text"],["description","Description","textarea"],["image_url","Step image","image"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
@@ -69,12 +69,13 @@
   }
   function fieldHtml(field,value){const [key,label,type]=field, id="field-"+key, val=type==="array"?(Array.isArray(value)?value.join("\n"):(value||"")):(value??"");
     if(type==="boolean")return '<label class="field-check"><input id="'+id+'" type="checkbox" '+(value!==false?"checked":"")+'> '+esc(label)+'</label>';
-    if(type==="select"&&key==="position"){const options=[["before-services","Before Services"],["after-services","After Services"],["after-projects","After Projects"],["after-process","After How we work"],["after-about","After About"],["before-contact","Before Contact"]];const selected=value||"after-about";return '<label class="field"><span>'+esc(label)+'</span><select id="'+id+'">'+options.map(([option,text])=>'<option value="'+option+'" '+(selected===option?"selected":"")+' >'+text+'</option>').join("")+'</select><small class="field-hint">Choose where this section appears on the public homepage.</small></label>';}
+    if(type==="number"){const hint=current==="sections"&&key==="sort_order"?'The section is inserted at this number. Existing sections automatically shift to make room.':'';return '<label class="field"><span>'+esc(label)+'</span><input id="'+id+'" type="number" min="1" step="1" value="'+esc(val===""?"":val)+'" '+(current==="sections"&&key==="sort_order"?'required':'')+'>'+(hint?'<small class="field-hint">'+hint+'</small>':'')+'</label>';}
     if(type==="textarea"||type==="array")return '<label class="field"><span>'+esc(label)+'</span><textarea id="'+id+'" rows="'+(type==="array"?4:3)+'" '+(type==="array"?'placeholder="Enter one item per line"':'')+'>'+esc(val)+'</textarea></label>';
     const inputType=type==="image"?"url":type;
     return '<label class="field"><span>'+esc(label)+'</span><div class="field-inline"><input id="'+id+'" type="'+inputType+'" value="'+esc(val)+'" '+(type==="image"?'placeholder="https://… or upload an image"':'')+'>'+ (type==="image"?'<input class="file-input" id="upload-'+key+'" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Upload '+esc(label)+'">':'')+'</div>'+(type==="image"?'<small class="field-hint">Paste an image URL or choose a file to upload.</small><img class="image-preview" id="preview-'+key+'" src="'+esc(val)+'" alt="" '+(val?'':'hidden')+'><button class="image-clear" type="button" data-image-clear="'+key+'" '+(val?'':'hidden')+'>Remove image</button>':'')+'</label>';
   }
   function renderEditor(item={}){const isInquiry=current==="inquiries",isAuditLog=current==="audit-log",schema=schemas[current]||[];
+    if(current==="sections"&&!selectedId&&item.sort_order==null)item={...item,sort_order:currentRows.length+1};
     $("editor-title").textContent=selectedId?"Edit "+label(item):(isInquiry?"Inquiry details":"New "+(resources.find(x=>x[0]===current)?.[1]||"record"));
     $("editor-description").textContent=isInquiry?"Review the visitor's message and update its status.":"Update the fields below, then save your changes.";
     if(isAuditLog){
