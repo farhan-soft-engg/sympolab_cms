@@ -33,7 +33,7 @@ SEED = {
   {"block_key":"about_vision","section_key":"about","label":"06 / OUR VISION","title":"A future where technology works for people.","description":"We aim to be a trusted technology partner known for building human-centered products, dependable systems and lasting relationships.","is_published":True,"sort_order":6},
   {"block_key":"about_why_choose_us","section_key":"about","label":"07 / WHY CHOOSE US","title":"A thoughtful partner from idea to impact.","description":"You work directly with a team that values clear communication, practical decisions, transparent collaboration and long-term product quality.","is_published":True,"sort_order":7},
  ],
- "sections":[{"section_key":"home","title":"Home","is_published":True,"sort_order":1},{"section_key":"services","title":"Services","is_published":True,"sort_order":2},{"section_key":"process","title":"How We Work","is_published":True,"sort_order":3},{"section_key":"about","title":"About Us","is_published":True,"sort_order":4},{"section_key":"contact","title":"Contact Us","is_published":True,"sort_order":5}]
+ "sections":[{"section_key":"home","title":"Home","is_published":True,"sort_order":1},{"section_key":"services","title":"Services","is_published":True,"sort_order":2},{"section_key":"projects","title":"Projects","is_published":True,"sort_order":3},{"section_key":"process","title":"How We Work","is_published":True,"sort_order":4},{"section_key":"about","title":"About Us","is_published":True,"sort_order":5},{"section_key":"contact","title":"Contact Us","is_published":True,"sort_order":6}]
 }
 IDENTITY_FIELDS = {
  "sections": "section_key",
@@ -58,7 +58,22 @@ def seed(db):
    identity = item.get(identity_field) if identity_field else None
    if identity is not None and identity in existing_keys:
     continue
-   db.add(CMSItem(resource=resource, data=item))
+   data = dict(item)
+   if resource == "sections":
+    # Insert newly introduced built-in sections at their intended rank,
+    # shifting existing custom sections without overwriting their content.
+    rank = int(data.get("sort_order") or len(existing) + 1)
+    for row in sorted(existing, key=lambda r: int((r.data or {}).get("sort_order") or 999999), reverse=True):
+     row_data = dict(row.data or {})
+     if int(row_data.get("sort_order") or 999999) >= rank:
+      row_data["sort_order"] = int(row_data.get("sort_order") or rank) + 1
+      row.data = row_data
+    new_row = CMSItem(resource=resource, data=data)
+    db.add(new_row)
+    db.flush()
+    existing.append(new_row)
+   else:
+    db.add(CMSItem(resource=resource, data=data))
    if identity is not None:
     existing_keys.add(identity)
  db.commit()
