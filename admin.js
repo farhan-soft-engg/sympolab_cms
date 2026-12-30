@@ -13,8 +13,8 @@
     ["audit-log","Audit log","Administrator activity and change history"]
   ];
   const schemas = {
-    sections:[["section_key","Section key","text"],["title","Display title","text"],["description","Description","textarea"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
-    blocks:[["block_key","Block key","text"],["section_key","Section","text"],["label","Eyebrow / label","text"],["title","Title","text"],["subtitle","Subtitle","text"],["description","Description","textarea"],["body","Body content","textarea"],["image_url","Image URL","image"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
+    sections:[["section_key","Section key (unique slug, e.g. testimonials)","text"],["title","Display title","text"],["description","Section introduction","textarea"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
+    blocks:[["block_key","Block key (unique)","text"],["section_key","Section key (must match a section)","text"],["label","Eyebrow / label","text"],["title","Title","text"],["subtitle","Subtitle","text"],["description","Description","textarea"],["body","Body content","textarea"],["image_url","Image URL","image"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
     services:[["slug","URL slug","text"],["no","Number","text"],["title","Service title","text"],["short_description","Card description","textarea"],["description","Full description","textarea"],["image_url","Service image","image"],["features","Features (one per line)","array"],["technologies","Technologies (one per line)","array"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
     "process-steps":[["no","Step number","text"],["title","Step title","text"],["subtitle","Subtitle","text"],["description","Description","textarea"],["image_url","Step image","image"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
     team:[["name","Full name","text"],["designation","Designation","text"],["bio","Biography","textarea"],["image_url","Profile photo","image"],["linkedin","LinkedIn URL","url"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
@@ -75,7 +75,7 @@
   }
   function renderEditor(item={}){const isInquiry=current==="inquiries",isAuditLog=current==="audit-log",schema=schemas[current]||[];
     $("editor-title").textContent=selectedId?"Edit "+label(item):(isInquiry?"Inquiry details":"New "+(resources.find(x=>x[0]===current)?.[1]||"record"));
-    $("editor-description").textContent=isInquiry?"Review the visitor's message and update its status.":"Update the fields below, then save your changes.";
+    $("editor-description").textContent=isInquiry?"Review the visitor's message and update its status.":current==="sections"?"Create or edit a homepage section. Use a unique lowercase key such as testimonials, set its display order, and publish it. Then add matching Content Blocks.":current==="blocks"?"Add content to a section. The Section key must exactly match the key of the section you created (for example, testimonials). Publish each block to show it publicly.":"Update the fields below, then save your changes.";
     if(isAuditLog){
       $("editor-fields").innerHTML='<div class="detail-read audit-detail"><b>'+esc((item.action||"").toUpperCase())+' · '+esc(item.resource||"")+'</b><span>Event #'+esc(item.id)+'</span><span>Administrator: '+esc(item.actor||"Unknown")+'</span><span>Record ID: '+esc(item.record_id??"—")+'</span><span>Timestamp: '+esc(formatDate(item.created_at)||"Date unavailable")+'</span><p>This audit entry stores change metadata only. It does not contain the edited content or visitor message.</p></div>';
     }
