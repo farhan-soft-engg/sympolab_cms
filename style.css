@@ -705,3 +705,99 @@ main>[data-page-section]{order:999}
     max-width: 100%;
   }
 }
+
+
+/* Mobile hero layout: keep text, actions and illustration within the viewport. */
+@media (max-width: 680px) {
+  .hero.section-wrap {
+    display: block;
+    width: calc(100% - 36px);
+    max-width: 520px;
+    min-height: 0;
+    margin-inline: auto;
+    padding: 42px 0 76px;
+  }
+  .hero-copy,
+  .hero h1,
+  .hero-desc {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .hero h1 {
+    font-size: clamp(35px, 9.8vw, 46px);
+    line-height: 1.08;
+    letter-spacing: -.045em;
+    margin: 20px 0 17px;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .hero-desc {
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 23px;
+  }
+  .hero-actions .button {
+    max-width: 100%;
+    min-width: 0;
+    padding: 12px 14px;
+    font-size: 12px;
+  }
+  .hero-note {
+    margin-top: 26px;
+    line-height: 1.5;
+  }
+  .hero-art {
+    width: 100%;
+    max-width: 100%;
+    height: clamp(275px, 78vw, 340px);
+    margin: 22px 0 0;
+    transform: none;
+    overflow: visible;
+  }
+  .hero-art:before {
+    width: min(78vw, 290px);
+    height: min(78vw, 290px);
+  }
+  .hero-art .orbit-one {
+    width: min(82vw, 300px);
+    height: min(58vw, 210px);
+  }
+  .hero-art .orbit-two {
+    width: min(68vw, 250px);
+    height: min(88vw, 320px);
+  }
+  .hero-core {
+    width: clamp(145px, 46vw, 170px);
+    height: clamp(145px, 46vw, 170px);
+  }
+  .float-card {
+    max-width: 78%;
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .float-card b { font-size: 10px; }
+  .float-card small { font-size: 8px; }
+  .card-a { left: 0; top: 34px; }
+  .card-b { right: 0; bottom: 35px; }
+  .hero-bottom {
+    left: 0;
+    right: 0;
+    bottom: 18px;
+    gap: 9px;
+    font-size: 8px;
+    letter-spacing: .12em;
+  }
+}
+@media (max-width: 380px) {
+  .hero.section-wrap { width: calc(100% - 32px); }
+  .hero h1 { font-size: clamp(33px, 9.5vw, 38px); }
+  .hero-actions .button { padding-inline: 11px; font-size: 11px; }
+  .hero-art { height: 270px; }
+  .float-card { max-width: 82%; }
+}
