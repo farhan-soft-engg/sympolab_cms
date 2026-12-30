@@ -911,7 +911,7 @@ main>[data-page-section]{order:999}
 
 /* Brand-led header, calmer hero treatment and a more useful footer. */
 .header { width:min(1752px,calc(100% - 120px)); justify-content:flex-start; gap:clamp(24px,4vw,58px); }
-.brand-lockup { display:flex; align-items:center; gap:0; min-width:0; margin-left:-45px; }
+.brand-lockup { display:flex; align-items:center; gap:0; min-width:0; margin-left:-25px; }
 .brand-description { margin-left:-14px; }
 .header .brand-image { flex:0 0 auto; width:116px; height:58px; background:transparent; border:0; border-radius:0; }
 .header .brand-image img { object-fit:contain; object-position:left center; }
@@ -932,13 +932,13 @@ main>[data-page-section]{order:999}
 .footer-bottom { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:8px; padding:20px 0 24px; color:#748197; line-height:1.6; }
 .footer-bottom span { display:block; width:100%; text-align:center; }
 @media(max-width:900px) {
- .brand-lockup { gap:2px; margin-left:0; } .brand-description { max-width:190px; }
+ .brand-lockup { gap:2px; margin-left:20px; } .brand-description { max-width:190px; }
  .footer-main { grid-template-columns:1.3fr 1fr 1fr; }
  .footer-main .back-top { grid-column:1/-1; justify-self:end; }
 }
 @media(max-width:680px) {
  .header { width:calc(100% - 36px); justify-content:space-between; gap:10px; }
- .brand-lockup { gap:0; margin-left:-7px; }
+ .brand-lockup { gap:0; margin-left:13px; }
  .brand-description { margin-left:-6px; }
  .header .brand-image { width:128px; height:48px; }
  .brand-description { max-width:112px; font-size:8px; line-height:1.35; }
