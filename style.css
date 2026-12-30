@@ -1451,3 +1451,9 @@ main>[data-page-section]{order:999}
     font-size: clamp(25px, 7.3vw, 28px) !important;
   }
 }
+
+
+/* Give every service box its own rounded corners on desktop and mobile. */
+#services .service-card {
+  border-radius: 14px;
+}
