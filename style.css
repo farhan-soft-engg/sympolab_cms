@@ -1296,72 +1296,18 @@ main>[data-page-section]{order:999}
 }
 
 
-/* Phone alignment fix: keep the Services and Process headings inside the
-   same centered content column as the rest of their sections. */
-@media (max-width: 680px) {
-  #services.section-wrap,
-  .process-section.section-wrap {
-    box-sizing: border-box;
-    width: calc(100% - 36px) !important;
-    max-width: 560px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-    min-width: 0;
-  }
-  #services .section-heading,
-  .process-section .section-heading {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    margin-left: 0;
-    margin-right: 0;
-    padding: 0;
-    overflow: visible;
-  }
-  #services .section-heading > div,
-  .process-section .section-heading > div,
-  #services .section-heading h2,
-  .process-section .section-heading h2 {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    margin-left: 0;
-    margin-right: 0;
-  }
-  #services .section-heading h2,
-  .process-section .section-heading h2 {
-    font-size: clamp(30px, 8vw, 38px) !important;
-    line-height: 1.12;
-    letter-spacing: -.04em;
-    overflow-wrap: normal;
-    word-break: normal;
-    text-wrap: balance;
-  }
-}
-@media (max-width: 380px) {
-  #services.section-wrap,
-  .process-section.section-wrap {
-    width: calc(100% - 28px) !important;
-  }
-  #services .section-heading h2,
-  .process-section .section-heading h2 {
-    font-size: 29px !important;
-  }
-}
-
-
-/* Definitive narrow-screen heading containment for Services and Process. */
+/* Services and Process: one source of truth for narrow-screen layout.
+   These sections are themselves .section-wrap elements and direct flex children
+   of main. Constrain the section element first, then let every child use 100%. */
 @media screen and (max-width: 680px) {
-  #services.section-wrap,
-  section.process-section.section-wrap {
+  main > #services.section-wrap,
+  main > #process.process-section.section-wrap {
     display: block !important;
+    flex: 0 1 auto !important;
+    align-self: center !important;
     box-sizing: border-box !important;
     width: calc(100% - 40px) !important;
-    max-width: none !important;
+    max-width: 1180px !important;
     min-width: 0 !important;
     margin-inline: auto !important;
     padding-inline: 0 !important;
@@ -1369,9 +1315,8 @@ main>[data-page-section]{order:999}
   }
 
   #services .section-heading,
-  section.process-section .section-heading {
+  #process.process-section .section-heading {
     display: block !important;
-    box-sizing: border-box !important;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
@@ -1380,51 +1325,129 @@ main>[data-page-section]{order:999}
   }
 
   #services .section-heading > div,
-  section.process-section .section-heading > div {
+  #process.process-section .section-heading > div {
     display: block !important;
-    box-sizing: border-box !important;
     flex: none !important;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   #services .section-heading h2,
-  section.process-section .section-heading h2 {
+  #process.process-section .section-heading h2 {
     display: block !important;
-    box-sizing: border-box !important;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
     margin: 14px 0 0 !important;
     padding: 0 !important;
-    font-size: clamp(25px, 7.2vw, 34px) !important;
+    box-sizing: border-box !important;
+    font-size: clamp(27px, 7.5vw, 36px) !important;
     line-height: 1.13 !important;
     letter-spacing: -.035em !important;
     white-space: normal !important;
-    overflow-wrap: anywhere !important;
+    overflow-wrap: normal !important;
     word-break: normal !important;
     text-wrap: initial !important;
   }
 
   #services .section-heading > p,
-  section.process-section .section-heading > p {
+  #process.process-section .section-heading > p {
     display: block !important;
+    width: 100% !important;
+    max-width: 62ch !important;
+    min-width: 0 !important;
+    margin: 14px 0 0 !important;
     box-sizing: border-box !important;
+  }
+
+  #services .service-grid,
+  #process.process-section .process-list {
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
-    margin: 14px 0 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #services .service-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #services .service-card,
+  #services .build-cta,
+  #process.process-section .process-item {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #services .build-cta {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 18px !important;
+  }
+
+  #services .build-cta > div,
+  #services .build-cta h3 {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-wrap: anywhere;
+  }
+
+  #services .build-cta .button {
+    width: 100% !important;
+    align-self: stretch !important;
+    box-sizing: border-box !important;
+    justify-content: center !important;
+  }
+
+  #process.process-section .process-item {
+    display: grid !important;
+    grid-template-columns: 26px minmax(0, 1fr) 18px !important;
+    grid-template-rows: auto auto !important;
+    column-gap: 10px !important;
+    row-gap: 8px !important;
+    align-items: start !important;
+    padding: 20px 4px !important;
+  }
+
+  #process.process-section .process-number {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+  }
+
+  #process.process-section .process-title {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+  }
+
+  #process.process-section .process-item > p {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    overflow-wrap: anywhere;
+  }
+
+  #process.process-section .process-arrow {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    justify-self: end !important;
   }
 }
 
 @media screen and (max-width: 380px) {
-  #services.section-wrap,
-  section.process-section.section-wrap {
+  main > #services.section-wrap,
+  main > #process.process-section.section-wrap {
     width: calc(100% - 32px) !important;
   }
+
   #services .section-heading h2,
-  section.process-section .section-heading h2 {
-    font-size: 25px !important;
+  #process.process-section .section-heading h2 {
+    font-size: clamp(25px, 7.3vw, 28px) !important;
   }
 }
