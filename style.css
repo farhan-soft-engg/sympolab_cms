@@ -1079,3 +1079,49 @@ main>[data-page-section]{order:999}
     font-size: 29px;
   }
 }
+
+
+/* Phone header: keep the tagline immediately beside the logo without flex spacing. */
+@media (max-width: 680px) {
+  .header .brand-lockup {
+    display: flex !important;
+    flex: 0 1 auto !important;
+    width: max-content !important;
+    max-width: calc(100% - 44px) !important;
+    min-width: 0 !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+  }
+  .header .brand-lockup > .brand-image {
+    display: block !important;
+    flex: 0 0 104px !important;
+    width: 104px !important;
+    margin: 0 !important;
+    left: 0 !important;
+  }
+  .header .brand-lockup > .brand-description {
+    display: block !important;
+    flex: 0 1 118px !important;
+    width: 118px !important;
+    max-width: 118px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+    line-height: 1.2 !important;
+  }
+}
+@media (max-width: 370px) {
+  .header .brand-lockup > .brand-image {
+    flex-basis: 94px !important;
+    width: 94px !important;
+  }
+  .header .brand-lockup > .brand-description {
+    flex-basis: 100px !important;
+    width: 100px !important;
+    max-width: 100px !important;
+    font-size: 7.5px !important;
+  }
+}
