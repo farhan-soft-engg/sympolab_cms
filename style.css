@@ -1000,3 +1000,82 @@ main>[data-page-section]{order:999}
     font-size: 7.5px;
   }
 }
+
+
+/* Final phone refinements: close the brand lockup and keep key section headings
+   and cards fully inside the viewport. */
+@media (max-width: 680px) {
+  .brand-lockup {
+    gap: 0 !important;
+  }
+  .brand-description {
+    margin-left: -10px !important;
+    text-align: left !important;
+  }
+
+  /* Services heading: "What we can build for you" */
+  #services .section-heading,
+  #services .section-heading > div {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  #services .section-heading h2 {
+    width: 100%;
+    max-width: 100%;
+    font-size: clamp(29px, 8.2vw, 37px);
+    line-height: 1.12;
+    letter-spacing: -.04em;
+    text-wrap: initial;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  /* Process heading: "From first thought to what's next" */
+  .process-section .section-heading,
+  .process-section .section-heading > div {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .process-section .section-heading h2 {
+    width: 100%;
+    max-width: 100%;
+    font-size: clamp(29px, 8.2vw, 37px);
+    line-height: 1.12;
+    letter-spacing: -.04em;
+    text-wrap: initial;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  .process-section .section-heading > p,
+  #services .section-heading > p {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .process-section .process-list,
+  .process-section .process-item,
+  .process-section .process-title,
+  .process-section .process-item > p {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .process-section .process-item {
+    grid-template-columns: 28px minmax(0, 1fr) 18px;
+    column-gap: 10px;
+    padding: 20px 12px;
+  }
+}
+@media (max-width: 380px) {
+  .brand-description {
+    margin-left: -12px !important;
+    max-width: 108px;
+  }
+  #services .section-heading h2,
+  .process-section .section-heading h2 {
+    font-size: 29px;
+  }
+}
