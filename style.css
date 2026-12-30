@@ -853,3 +853,57 @@ main>[data-page-section]{order:999}
   .build-cta { padding: 19px 16px; gap: 15px; }
   .build-cta h3 { font-size: 22px; }
 }
+
+
+/* Mobile section alignment: prevent page sections from touching or
+   slipping beyond the viewport, and reduce excessive vertical gaps. */
+@media (max-width: 680px) {
+  main,
+  main > [data-page-section] {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  main > [data-page-section] .section-wrap,
+  main > [data-page-section] > .section-block,
+  main > [data-page-section] .section-block {
+    box-sizing: border-box;
+    width: calc(100% - 36px);
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+    min-width: 0;
+  }
+  main > [data-page-section] .section-block {
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+  main > [data-page-section] .section-heading,
+  main > [data-page-section] .section-heading > *,
+  main > [data-page-section] .section-kicker {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  main > [data-page-section] .section-heading h2 {
+    font-size: clamp(30px, 8.5vw, 40px);
+    line-height: 1.12;
+  }
+  main > [data-page-section] .service-grid,
+  main > [data-page-section] .process-list {
+    width: 100%;
+    min-width: 0;
+  }
+}
+@media (max-width: 380px) {
+  main > [data-page-section] .section-wrap,
+  main > [data-page-section] > .section-block,
+  main > [data-page-section] .section-block {
+    width: calc(100% - 28px);
+  }
+  main > [data-page-section] .section-block {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+}
