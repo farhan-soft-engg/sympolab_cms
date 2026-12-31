@@ -1457,3 +1457,21 @@ main>[data-page-section]{order:999}
 #services .service-card {
   border-radius: 14px;
 }
+
+
+/* Center the CMS loading message in the viewport on every screen size. */
+.cms-loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #172033;
+  text-align: center;
+}
