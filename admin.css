@@ -204,7 +204,8 @@ html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
 .sidebar-menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
 .sidebar-menu-toggle[aria-expanded="true"] span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
 .resource-nav[hidden]{display:none!important}
-.resource-nav{margin-top:12px;max-height:calc(100vh - 230px);overflow-y:auto}
+/* Let the CMS navigation expand naturally; use the page scrollbar instead of an internal one. */
+.resource-nav{margin-top:12px;max-height:none;overflow:visible}
 @media(max-width:700px){
   .sidebar-menu-head{margin-top:18px}
   .sidebar-menu-head .side-label{margin-left:8px}
