@@ -127,3 +127,20 @@
 .sidebar-brand-logo{width:42px;height:42px}
 .brand{gap:11px}
 @media(max-width:700px){.sidebar-brand-logo{width:38px;height:38px}}
+
+
+/* Reliable visibility for the transparent brand mark in the CMS sidebar. */
+.sidebar-brand-logo {
+  width: 42px !important;
+  height: 42px !important;
+  object-fit: contain !important;
+  opacity: 1 !important;
+  filter: brightness(0) invert(1);
+}
+.login-brand-logo {
+  width: 68px !important;
+  height: 68px !important;
+  object-fit: contain !important;
+  opacity: 1 !important;
+  filter: none;
+}
