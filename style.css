@@ -1478,3 +1478,213 @@ main>[data-page-section]{order:999}
   color: #172033;
   text-align: center;
 }
+
+
+/* Consistent, restrained hover feedback across the complete homepage. */
+@media (hover: hover) and (pointer: fine) {
+  .button,
+  button,
+  .nav a,
+  .footer a,
+  .text-link,
+  .back-top,
+  .contact-links > a {
+    transition:
+      color .22s ease,
+      background-color .22s ease,
+      border-color .22s ease,
+      box-shadow .22s ease,
+      transform .22s ease,
+      opacity .22s ease;
+  }
+
+  .button:hover,
+  button:hover {
+    transform: translateY(-2px);
+  }
+
+  .button-primary:hover,
+  .form-submit:hover {
+    box-shadow: 0 12px 30px rgba(53,111,224,.24);
+    filter: saturate(1.08);
+  }
+
+  .button-quiet:hover,
+  .nav-contact:hover {
+    background: rgba(53,111,224,.06);
+    border-color: #86a6df;
+    color: #2458b5;
+  }
+
+  .nav a:not(.nav-contact):hover,
+  .footer a:hover,
+  .back-top:hover,
+  .text-link:hover {
+    color: #087f78;
+  }
+
+  /* Each homepage section responds without shifting the page layout. */
+  main > section {
+    transition: box-shadow .28s ease, background-color .28s ease;
+  }
+
+  main > section:hover {
+    box-shadow:
+      inset 0 1px 0 rgba(53,111,224,.07),
+      inset 0 -1px 0 rgba(21,156,145,.045);
+  }
+
+  .service-card,
+  .project-card,
+  .process-item,
+  .about-item,
+  .team-card,
+  .contact-form,
+  .build-cta,
+  .float-card,
+  .intro-inner {
+    transition:
+      transform .26s ease,
+      border-color .26s ease,
+      box-shadow .26s ease,
+      background-color .26s ease;
+  }
+
+  .service-card:hover,
+  .project-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(53,111,224,.34);
+    box-shadow: 0 14px 32px rgba(31,55,94,.09);
+  }
+
+  .process-item:hover,
+  .about-item:hover {
+    background: rgba(53,111,224,.035);
+    box-shadow: inset 3px 0 0 rgba(21,156,145,.55);
+  }
+
+  .contact-links > a:hover {
+    color: #087f78;
+    border-bottom-color: rgba(21,156,145,.45);
+    transform: translateX(4px);
+  }
+
+  .contact-links > a:hover > span {
+    border-color: rgba(21,156,145,.4);
+    background: #e8f7f4;
+    color: #087f78;
+  }
+
+  .build-cta:hover,
+  .contact-form:hover {
+    border-color: rgba(53,111,224,.3);
+    box-shadow: 0 12px 30px rgba(31,55,94,.06);
+  }
+
+  .float-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 38px rgba(25,45,78,.15);
+  }
+
+  .brand-image:hover {
+    opacity: .92;
+  }
+}
+
+/* Give touch users a brief pressed state; hover is not required on phones. */
+@media (hover: none) {
+  .button:active,
+  button:active,
+  .service-card:active,
+  .project-card:active,
+  .contact-links > a:active {
+    transform: scale(.985);
+  }
+}
+
+/* Keep interactions comfortable for visitors who reduce motion. */
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  button,
+  .nav a,
+  .footer a,
+  .text-link,
+  .back-top,
+  .contact-links > a,
+  main > section,
+  .service-card,
+  .project-card,
+  .process-item,
+  .about-item,
+  .team-card,
+  .contact-form,
+  .build-cta,
+  .float-card,
+  .intro-inner {
+    transition: none !important;
+  }
+}
+
+
+/* CMS-created sections and content blocks use stable renderer classes.
+   These rules automatically apply to sections/cards added later in the CMS. */
+@media (hover: hover) and (pointer: fine) {
+  main > .cms-custom-section {
+    transition:
+      box-shadow .28s ease,
+      background-color .28s ease;
+  }
+
+  main > .cms-custom-section:hover {
+    box-shadow:
+      inset 0 1px 0 rgba(53,111,224,.07),
+      inset 0 -1px 0 rgba(21,156,145,.045);
+  }
+
+  .cms-custom-section .cms-custom-card {
+    transition:
+      transform .26s ease,
+      border-color .26s ease,
+      box-shadow .26s ease,
+      background-color .26s ease;
+  }
+
+  .cms-custom-section .cms-custom-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(53,111,224,.34);
+    box-shadow: 0 14px 32px rgba(31,55,94,.09);
+  }
+
+  .cms-custom-section a,
+  .cms-custom-section button,
+  .cms-custom-section .button {
+    transition:
+      color .22s ease,
+      background-color .22s ease,
+      border-color .22s ease,
+      box-shadow .22s ease,
+      transform .22s ease;
+  }
+
+  .cms-custom-section a:hover,
+  .cms-custom-section button:hover,
+  .cms-custom-section .button:hover {
+    color: #087f78;
+  }
+}
+
+@media (hover: none) {
+  .cms-custom-section .cms-custom-card:active {
+    transform: scale(.99);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main > .cms-custom-section,
+  .cms-custom-section .cms-custom-card,
+  .cms-custom-section a,
+  .cms-custom-section button,
+  .cms-custom-section .button {
+    transition: none !important;
+  }
+}
