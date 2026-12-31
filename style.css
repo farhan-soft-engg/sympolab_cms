@@ -1746,3 +1746,101 @@ main>[data-page-section]{order:999}
   opacity: 1 !important;
   visibility: visible !important;
 }
+
+
+/* Hover feedback belongs to the homepage navigation menu only.
+   Keep page sections, cards, buttons and content still when the pointer moves. */
+@media (hover: hover) and (pointer: fine) {
+  main > section,
+  main > [data-page-section],
+  main > .cms-custom-section {
+    outline: none !important;
+    box-shadow: none !important;
+    background-color: revert !important;
+  }
+
+  main > section:hover,
+  main > [data-page-section]:hover,
+  main > .cms-custom-section:hover {
+    outline: none !important;
+    box-shadow: none !important;
+    background-color: revert !important;
+  }
+
+  .service-card:hover,
+  .project-card:hover,
+  .process-item:hover,
+  .about-item:hover,
+  .team-card:hover,
+  .contact-form:hover,
+  .build-cta:hover,
+  .float-card:hover,
+  .intro-inner:hover,
+  .cms-custom-card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    border-color: revert !important;
+    background-color: revert !important;
+    filter: none !important;
+  }
+
+  main > [data-page-section]:hover .section-heading h2 {
+    text-shadow: none !important;
+  }
+
+  main > [data-page-section] .cms-custom-card,
+  main > [data-page-section] .service-card,
+  main > [data-page-section] .project-card,
+  main > [data-page-section] .process-item,
+  main > [data-page-section] .about-item {
+    transition: none !important;
+  }
+
+  .button:hover,
+  button:hover,
+  .button-primary:hover,
+  .form-submit:hover,
+  .button-quiet:hover,
+  .contact-links > a:hover,
+  .contact-links > a:hover > span,
+  .footer a:hover,
+  .text-link:hover,
+  .back-top:hover,
+  .brand-image:hover,
+  .cms-custom-section a:hover,
+  .cms-custom-section button:hover,
+  .cms-custom-section .button:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    background-color: revert !important;
+    border-color: revert !important;
+    opacity: 1 !important;
+  }
+
+  /* The top navigation is the only area with a hover highlight. */
+  .nav a {
+    transition: color .2s ease, background-color .2s ease, border-color .2s ease;
+  }
+
+  .nav a:not(.nav-contact):hover {
+    color: #087f78 !important;
+  }
+
+  .nav .nav-contact:hover {
+    color: #2458b5 !important;
+    background: rgba(53,111,224,.06) !important;
+    border-color: #86a6df !important;
+  }
+}
+
+@media (hover: none) {
+  .service-card:active,
+  .project-card:active,
+  .button:active,
+  button:active,
+  .contact-links > a:active,
+  .cms-custom-section .cms-custom-card:active {
+    transform: none !important;
+  }
+}
