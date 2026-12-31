@@ -1844,3 +1844,32 @@ main>[data-page-section]{order:999}
     transform: none !important;
   }
 }
+
+
+/* Final hover policy: no hover styling anywhere except the homepage nav links.
+   This deliberately overrides older hover rules left in the stylesheet. */
+@media (hover: hover) and (pointer: fine) {
+  body *:hover:not(.nav a):not(.nav a *) {
+    transform: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    outline: none !important;
+    text-shadow: none !important;
+    background-image: none !important;
+    background-color: transparent !important;
+    border-color: inherit !important;
+    opacity: 1 !important;
+    color: inherit !important;
+  }
+
+  .nav a:hover {
+    color: #087f78 !important;
+    transition: color .2s ease, background-color .2s ease, border-color .2s ease;
+  }
+
+  .nav .nav-contact:hover {
+    color: #2458b5 !important;
+    background: rgba(53,111,224,.06) !important;
+    border-color: #86a6df !important;
+  }
+}
