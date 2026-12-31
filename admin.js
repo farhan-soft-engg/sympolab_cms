@@ -74,10 +74,10 @@
     const inputType=type==="image"?"url":type;
     return '<label class="field"><span>'+esc(label)+'</span><div class="field-inline"><input id="'+id+'" type="'+inputType+'" value="'+esc(val)+'" '+(type==="image"?'placeholder="https://… or upload an image"':'')+'>'+ (type==="image"?'<input class="file-input" id="upload-'+key+'" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Upload '+esc(label)+'">':'')+'</div>'+(type==="image"?'<small class="field-hint">Paste an image URL or choose a file to upload.</small><img class="image-preview" id="preview-'+key+'" src="'+esc(val)+'" alt="" '+(val?'':'hidden')+'><button class="image-clear" type="button" data-image-clear="'+key+'" '+(val?'':'hidden')+'>Remove image</button>':'')+'</label>';
   }
-  function renderEditor(item={}){const isInquiry=current==="inquiries",isAuditLog=current==="audit-log",schema=schemas[current]||[];
+  function renderEditor(item={}){const isInquiry=current==="inquiries",isAuditLog=current==="audit-log",isProtectedSection=current==="sections"&&selectedId&&["home","services","projects","about","contact"].includes(String(item.section_key||"").toLowerCase()),schema=schemas[current]||[];
     if(current==="sections"&&!selectedId&&item.sort_order==null)item={...item,sort_order:currentRows.length+1};
     $("editor-title").textContent=selectedId?"Edit "+label(item):(isInquiry?"Inquiry details":"New "+(resources.find(x=>x[0]===current)?.[1]||"record"));
-    $("editor-description").textContent=isInquiry?"Review the visitor's message and update its status.":"Update the fields below, then save your changes.";
+    $("editor-description").textContent=isInquiry?"Review the visitor's message and update its status.":isProtectedSection?"This is a core website section. You can edit its content and order, but it cannot be deleted.":"Update the fields below, then save your changes.";
     if(isAuditLog){
       $("editor-fields").innerHTML='<div class="detail-read audit-detail"><b>'+esc((item.action||"").toUpperCase())+' · '+esc(item.resource||"")+'</b><span>Event #'+esc(item.id)+'</span><span>Administrator: '+esc(item.actor||"Unknown")+'</span><span>Record ID: '+esc(item.record_id??"—")+'</span><span>Timestamp: '+esc(formatDate(item.created_at)||"Date unavailable")+'</span><p>This audit entry stores change metadata only. It does not contain the edited content or visitor message.</p></div>';
     }
@@ -99,7 +99,7 @@
     else {$("editor-fields").innerHTML=schema.map(f=>fieldHtml(f,item[f[0]])).join("")||'<p class="muted">Add fields to this content record using the structured editor.</p>';
       schema.filter(f=>f[2]==="image").forEach(f=>{const input=$("field-"+f[0]),preview=$("preview-"+f[0]),file=$("upload-"+f[0]),clear=$("editor-fields").querySelector('[data-image-clear="'+f[0]+'"]');input.addEventListener("input",()=>{preview.src=input.value;preview.hidden=!input.value;if(clear)clear.hidden=!input.value;});if(clear)clear.addEventListener("click",()=>{input.value="";preview.removeAttribute("src");preview.hidden=true;clear.hidden=true;input.dispatchEvent(new Event("change",{bubbles:true}));});file.addEventListener("change",async()=>{const chosen=file.files[0];if(!chosen)return;const form=new FormData();form.append("file",chosen);try{notice("Uploading image…");const result=await request("admin/uploads",{method:"POST",body:form});input.value=result.url;preview.src=result.url;preview.hidden=false;if(clear)clear.hidden=false;notice("Image uploaded. Save the record to apply it.");}catch(err){notice(err.message,"error");}finally{file.value="";}});});
     }
-    $("delete-record").disabled=!selectedId||isInquiry||isAuditLog;$("delete-record").hidden=isInquiry||isAuditLog;$("save-record").textContent=isInquiry?"Update status":"Save changes";$("save-record").hidden=isAuditLog;
+    $("delete-record").disabled=!selectedId||isInquiry||isAuditLog||isProtectedSection;$("delete-record").hidden=isInquiry||isAuditLog||isProtectedSection;$("save-record").textContent=isInquiry?"Update status":"Save changes";$("save-record").hidden=isAuditLog;
   }
   function clearEditor(){selectedId=null;document.querySelectorAll(".record").forEach(x=>x.classList.remove("selected"));renderEditor({});}
   async function loadOverview(){
