@@ -22,7 +22,7 @@
     projects:[["slug","URL slug","text"],["title","Project title","text"],["category","Project category","text"],["short_description","Card description","textarea"],["description","Full project description","textarea"],["image_url","Project image","image"],["technologies","Technologies (one per line)","array"],["project_url","Live project URL","url"],["sort_order","Display order","number"],["is_published","Published","boolean"]],
     "general-settings":[["site_name","Website name","text"],["tagline","Brand tagline","text"],["logo_url","Logo image","image"],["favicon_url","Favicon URL","url"],["meta_title","Default SEO title","text"],["meta_description","Default SEO description","textarea"],["og_image_url","Social sharing image","image"],["canonical_url","Canonical website URL","url"],["is_published","Published","boolean"]]
   };
-  let api=window.SYMPOLAB_API||localStorage.getItem("sympolab_api")||"http://127.0.0.1:8000", token=sessionStorage.getItem("sympolab_token")||"", current="overview", selectedId=null, currentRows=[], inquiryPage=1, inquiryPages=1, inquiryTotal=0, inquirySearch="", auditSearch="", inquirySearchTimer=null, auditSearchTimer=null;
+  let api=window.SYMPOLAB_API||localStorage.getItem("sympolab_api")||"http://127.0.0.1:8000", token=sessionStorage.getItem("sympolab_token")||"", current="overview", selectedId=null, currentRows=[], inquiryPage=1, inquiryPages=1, inquiryTotal=0;
   $("api-url").value=api;
   const endpoint=p=>api.replace(/\/$/,"")+"/api/v1/cms/"+p;
   const headers=()=>({"Authorization":"Bearer "+token});
@@ -42,8 +42,7 @@
     $("resource-nav").innerHTML=items.map(([key,name])=>'<button type="button" data-resource="'+key+'" class="'+(key===current?"active":"")+'">'+name+'</button>').join("");
   }
   function renderRecords(){
-    const query=($("record-search")?.value||"").trim().toLowerCase();
-    const rows=currentRows.filter(item=>!query||Object.values(item).some(value=>(Array.isArray(value)?value.join(" "):String(value??"")).toLowerCase().includes(query)));
+    const rows=currentRows;
     $("records").innerHTML=rows.length?rows.map(item=>{
       const meta=current==="inquiries"
         ? "#"+item.id+" · "+(item.service||"General inquiry")+" · "+(formatDate(item.created_at)||"Date unavailable")+" · "+(item.status||"new")
@@ -51,7 +50,7 @@
           ? "#"+item.id+" · "+(item.actor||"Administrator")+" · "+(item.action||"change")+" · "+(item.resource||"")
           : "#"+item.id+" · "+(item.is_published===false?"Draft":item.status||"Content");
       return '<button type="button" class="record" data-id="'+item.id+'"><span><strong>'+esc(label(item))+'</strong><small>'+esc(meta)+'</small></span><span class="arrow">→</span></button>';
-    }).join(""):'<div class="empty">'+(currentRows.length?"No records match your search.":"No records yet. Add your first record.")+'</div>';
+    }).join(""):'<div class="empty">No records to display.</div>';
   }
   async function checkApiStatus(){
     const indicator=$("api-status");
@@ -108,7 +107,7 @@
     $("list-title").textContent="Website at a glance";
     $("list-description").textContent="Live content publishing and visitor inquiry statistics.";
     $("export-inquiries").hidden=true;$("new-record").hidden=true;$("inquiry-filter-wrap").hidden=true;$("inquiry-pagination").hidden=true;
-    $("record-search").value="";$("record-search").parentElement.hidden=true;inquirySearch="";auditSearch="";if(inquirySearchTimer)clearTimeout(inquirySearchTimer);if(auditSearchTimer)clearTimeout(auditSearchTimer);
+    
     $("editor-panel").hidden=true;$("content-layout").classList.add("dashboard-mode");
     $("records").innerHTML='<div class="empty">Loading dashboard statistics…</div>';
     try{
@@ -124,8 +123,8 @@
         '</div></section>';
     }catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
   }
-  async function load(resource){if(resource==="overview"){await loadOverview();return;}const previous=current;if(previous!==resource){inquiryPage=1;if(inquirySearchTimer)clearTimeout(inquirySearchTimer);if(auditSearchTimer)clearTimeout(auditSearchTimer);}current=resource;selectedId=null;renderNav();$("editor-panel").hidden=false;$("record-search").parentElement.hidden=false;$("record-search").placeholder=resource==="inquiries"?"Search all inquiries…":"Search this section…";if(resource!=="inquiries"&&resource!=="audit-log"){$("record-search").value="";inquirySearch="";auditSearch="";if(inquirySearchTimer)clearTimeout(inquirySearchTimer);if(auditSearchTimer)clearTimeout(auditSearchTimer);}$("content-layout").classList.remove("dashboard-mode");const info=resources.find(x=>x[0]===resource);$("export-inquiries").hidden=resource!=="inquiries";$("new-record").hidden=resource==="inquiries"||resource==="audit-log";$("inquiry-filter-wrap").hidden=resource!=="inquiries";$("audit-filter-wrap").hidden=resource!=="audit-log";if(resource==="audit-log"){$("record-search").value=auditSearch;}$("audit-action-filter").value=resource==="audit-log"?$("audit-action-filter").value:"";$("audit-resource-filter").value=resource==="audit-log"?$("audit-resource-filter").value:"";$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
-    try{const filter=resource==="inquiries"?$("inquiry-filter").value:"";if(resource==="inquiries"||resource==="audit-log"){const params=new URLSearchParams({page:String(inquiryPage),per_page:"25"});if(resource==="inquiries"){if(filter)params.set("status_filter",filter);if(inquirySearch)params.set("search",inquirySearch);}else{const action=$("audit-action-filter").value;const auditResource=$("audit-resource-filter").value;if(action)params.set("action",action);if(auditResource)params.set("resource",auditResource);if(auditSearch)params.set("search",auditSearch);}const result=await request("admin/"+(resource==="audit-log"?"audit-log":"inquiries")+"?"+params.toString());currentRows=result.items;inquiryPage=result.page;inquiryPages=Math.max(1,result.pages);inquiryTotal=result.total;$("inquiry-pagination").hidden=false;$("inquiry-page-label").textContent="Page "+inquiryPage+" of "+inquiryPages+" · "+inquiryTotal+(resource==="audit-log"?" events":" inquiries");$("inquiry-prev").disabled=inquiryPage<=1;$("inquiry-next").disabled=inquiryPage>=inquiryPages;}else{currentRows=await request("admin/"+resource);$("inquiry-pagination").hidden=true;}renderRecords();}
+  async function load(resource){if(resource==="overview"){await loadOverview();return;}const previous=current;if(previous!==resource){inquiryPage=1;}current=resource;selectedId=null;renderNav();$("editor-panel").hidden=false;$("content-layout").classList.remove("dashboard-mode");const info=resources.find(x=>x[0]===resource);$("export-inquiries").hidden=resource!=="inquiries";$("new-record").hidden=resource==="inquiries"||resource==="audit-log";$("inquiry-filter-wrap").hidden=resource!=="inquiries";$("audit-filter-wrap").hidden=resource!=="audit-log";$("audit-action-filter").value=resource==="audit-log"?$("audit-action-filter").value:"";$("audit-resource-filter").value=resource==="audit-log"?$("audit-resource-filter").value:"";$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
+    try{const filter=resource==="inquiries"?$("inquiry-filter").value:"";if(resource==="inquiries"||resource==="audit-log"){const params=new URLSearchParams({page:String(inquiryPage),per_page:"25"});if(resource==="inquiries"){if(filter)params.set("status_filter",filter);}else{const action=$("audit-action-filter").value;const auditResource=$("audit-resource-filter").value;if(action)params.set("action",action);if(auditResource)params.set("resource",auditResource);}const result=await request("admin/"+(resource==="audit-log"?"audit-log":"inquiries")+"?"+params.toString());currentRows=result.items;inquiryPage=result.page;inquiryPages=Math.max(1,result.pages);inquiryTotal=result.total;$("inquiry-pagination").hidden=false;$("inquiry-page-label").textContent="Page "+inquiryPage+" of "+inquiryPages+" · "+inquiryTotal+(resource==="audit-log"?" events":" inquiries");$("inquiry-prev").disabled=inquiryPage<=1;$("inquiry-next").disabled=inquiryPage>=inquiryPages;}else{currentRows=await request("admin/"+resource);$("inquiry-pagination").hidden=true;}renderRecords();}
     catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
   }
   $("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-error").textContent="";api=$("api-url").value.trim().replace(/\/$/,"");localStorage.setItem("sympolab_api",api);const body=new URLSearchParams({username:$("email").value,password:$("password").value});try{const res=await fetch(api+"/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const data=await res.json();if(!res.ok)throw new Error(data.detail||"Login failed");token=data.access_token;sessionStorage.setItem("sympolab_token",token);$("login-view").hidden=true;$("app-view").hidden=false;checkApiStatus();renderNav();load(current);}catch(err){$("login-error").textContent=err.message==="Failed to fetch"?"Cannot reach the API. Check the API address and make sure FastAPI is running.":err.message;}});
@@ -148,15 +147,6 @@
     const filter=e.target.closest("[data-overview-filter]");
     if(filter){$("inquiry-filter").value=filter.dataset.overviewFilter;load("inquiries");}
   });
-  $("record-search").addEventListener("input",()=>{
-    if(current==="audit-log"){if(auditSearchTimer)clearTimeout(auditSearchTimer);auditSearchTimer=setTimeout(()=>{if(current!=="audit-log")return;auditSearch=$("record-search").value.trim();inquiryPage=1;load("audit-log");},300);return;}if(current!=="inquiries"){renderRecords();return;}
-    if(inquirySearchTimer)clearTimeout(inquirySearchTimer);
-    inquirySearchTimer=setTimeout(()=>{
-      inquirySearch=$("record-search").value.trim();
-      inquiryPage=1;
-      load("inquiries");
-    },300);
-  });
   $("inquiry-filter").addEventListener("change",()=>{if(current==="inquiries"){inquiryPage=1;load(current);}});
   $("audit-action-filter").addEventListener("change",()=>{if(current==="audit-log"){inquiryPage=1;load(current);}});
   $("audit-resource-filter").addEventListener("change",()=>{if(current==="audit-log"){inquiryPage=1;load(current);}});
@@ -168,9 +158,7 @@
     try{
       const params=new URLSearchParams();
       const filter=$("inquiry-filter").value;
-      const search=$("record-search").value.trim();
       if(filter)params.set("status_filter",filter);
-      if(search)params.set("search",search);
       const suffix=params.toString()?"?"+params.toString():"";
       const response=await fetch(endpoint("admin/inquiries/export.csv")+suffix,{headers:headers()});
       if(response.status===401){expireSession();throw new Error("Your admin session has expired. Please sign in again.");}
