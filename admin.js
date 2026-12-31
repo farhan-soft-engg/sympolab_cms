@@ -106,7 +106,7 @@
     $("page-title").textContent="Dashboard overview";
     $("list-title").textContent="Website at a glance";
     $("list-description").textContent="Live content publishing and visitor inquiry statistics.";
-    $("export-inquiries").hidden=true;$("new-record").hidden=true;$("inquiry-filter-wrap").hidden=true;$("inquiry-pagination").hidden=true;
+    $("export-inquiries").hidden=true;$("inquiry-filter-wrap").hidden=true;$("inquiry-pagination").hidden=true;
     
     $("editor-panel").hidden=true;$("content-layout").classList.add("dashboard-mode");
     $("records").innerHTML='<div class="empty">Loading dashboard statistics…</div>';
@@ -123,11 +123,21 @@
         '</div></section>';
     }catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
   }
-  async function load(resource){if(resource==="overview"){await loadOverview();return;}const previous=current;if(previous!==resource){inquiryPage=1;}current=resource;selectedId=null;renderNav();$("editor-panel").hidden=false;$("content-layout").classList.remove("dashboard-mode");const info=resources.find(x=>x[0]===resource);$("export-inquiries").hidden=resource!=="inquiries";$("new-record").hidden=resource==="inquiries"||resource==="audit-log";$("inquiry-filter-wrap").hidden=resource!=="inquiries";$("audit-filter-wrap").hidden=resource!=="audit-log";$("audit-action-filter").value=resource==="audit-log"?$("audit-action-filter").value:"";$("audit-resource-filter").value=resource==="audit-log"?$("audit-resource-filter").value:"";$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
+  async function load(resource){if(resource==="overview"){await loadOverview();return;}const previous=current;if(previous!==resource){inquiryPage=1;}current=resource;selectedId=null;renderNav();$("editor-panel").hidden=false;$("content-layout").classList.remove("dashboard-mode");const info=resources.find(x=>x[0]===resource);$("export-inquiries").hidden=resource!=="inquiries";$("inquiry-filter-wrap").hidden=resource!=="inquiries";$("audit-filter-wrap").hidden=resource!=="audit-log";$("audit-action-filter").value=resource==="audit-log"?$("audit-action-filter").value:"";$("audit-resource-filter").value=resource==="audit-log"?$("audit-resource-filter").value:"";$("page-title").textContent=info[1];$("list-title").textContent=info[1];$("list-description").textContent=info[2];$("records").innerHTML='<div class="empty">Loading records…</div>';clearEditor();
     try{const filter=resource==="inquiries"?$("inquiry-filter").value:"";if(resource==="inquiries"||resource==="audit-log"){const params=new URLSearchParams({page:String(inquiryPage),per_page:"25"});if(resource==="inquiries"){if(filter)params.set("status_filter",filter);}else{const action=$("audit-action-filter").value;const auditResource=$("audit-resource-filter").value;if(action)params.set("action",action);if(auditResource)params.set("resource",auditResource);}const result=await request("admin/"+(resource==="audit-log"?"audit-log":"inquiries")+"?"+params.toString());currentRows=result.items;inquiryPage=result.page;inquiryPages=Math.max(1,result.pages);inquiryTotal=result.total;$("inquiry-pagination").hidden=false;$("inquiry-page-label").textContent="Page "+inquiryPage+" of "+inquiryPages+" · "+inquiryTotal+(resource==="audit-log"?" events":" inquiries");$("inquiry-prev").disabled=inquiryPage<=1;$("inquiry-next").disabled=inquiryPage>=inquiryPages;}else{currentRows=await request("admin/"+resource);$("inquiry-pagination").hidden=true;}renderRecords();}
     catch(error){$("records").innerHTML='<div class="empty">'+esc(error.message)+'</div>';notice(error.message,"error");}
   }
   $("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-error").textContent="";api=$("api-url").value.trim().replace(/\/$/,"");localStorage.setItem("sympolab_api",api);const body=new URLSearchParams({username:$("email").value,password:$("password").value});try{const res=await fetch(api+"/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const data=await res.json();if(!res.ok)throw new Error(data.detail||"Login failed");token=data.access_token;sessionStorage.setItem("sympolab_token",token);$("login-view").hidden=true;$("app-view").hidden=false;checkApiStatus();renderNav();load(current);}catch(err){$("login-error").textContent=err.message==="Failed to fetch"?"Cannot reach the API. Check the API address and make sure FastAPI is running.":err.message;}});
+  const sidebarMenuToggle=$("sidebar-menu-toggle");
+  if(sidebarMenuToggle){
+    sidebarMenuToggle.addEventListener("click",()=>{
+      const nav=$("resource-nav");
+      const isOpen=sidebarMenuToggle.getAttribute("aria-expanded")==="true";
+      sidebarMenuToggle.setAttribute("aria-expanded",String(!isOpen));
+      sidebarMenuToggle.setAttribute("aria-label",isOpen?"Open CMS menu":"Close CMS menu");
+      nav.hidden=isOpen;
+    });
+  }
   $("resource-nav").addEventListener("click",e=>{const b=e.target.closest("[data-resource]");if(b)load(b.dataset.resource);});
   $("records").addEventListener("click",e=>{
     const target=e.target.closest("[data-overview-resource]");
@@ -175,7 +185,6 @@
   });
 
   $("records").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;const item=currentRows.find(x=>String(x.id)===b.dataset.id);if(!item)return;selectedId=item.id;renderEditor(item);document.querySelectorAll(".record").forEach(x=>x.classList.toggle("selected",x===b));});
-  $("new-record").addEventListener("click",()=>{if(current==="inquiries"){notice("Select an inquiry to update its status.","error");return;}clearEditor();});
   $("editor-form").addEventListener("submit",async e=>{e.preventDefault();try{if(current==="audit-log")throw new Error("Audit log entries are read-only.");if(current==="inquiries"){if(!selectedId)throw new Error("Select an inquiry first.");await request("admin/inquiries/"+selectedId,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:$("field-status").value})});}
     else{const payload={};for(const [key,,type] of schemas[current]||[]){const el=$("field-"+key);if(!el)continue;payload[key]=type==="boolean"?el.checked:type==="number"?(el.value===""?0:Number(el.value)):type==="array"?el.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):el.value.trim();}const path="admin/"+current+(selectedId?"/"+selectedId:"");await request(path,{method:selectedId?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});}
     notice("Changes saved successfully.");await load(current);

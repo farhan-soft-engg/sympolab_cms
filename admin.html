@@ -27,8 +27,8 @@
   <div id="app-view" class="app-shell" hidden>
     <aside class="sidebar">
       <a class="brand" href="./index.html"><img class="brand-logo sidebar-brand-logo" src="./sympolab_logo.jpg" alt="SympoLab logo"><span>SympoLab<small>CONTENT STUDIO</small></span></a>
-      <p class="side-label">WORKSPACE</p>
-      <nav id="resource-nav" class="resource-nav" aria-label="CMS sections"></nav>
+      <div class="sidebar-menu-head"><p class="side-label">WORKSPACE</p><button id="sidebar-menu-toggle" class="sidebar-menu-toggle" type="button" aria-expanded="false" aria-controls="resource-nav" aria-label="Open CMS menu"><span></span><span></span><span></span></button></div>
+      <nav id="resource-nav" class="resource-nav" aria-label="CMS sections" hidden></nav>
       <div class="sidebar-bottom"><span id="api-status" class="api-status checking">Checking API…</span><button id="logout" class="logout">Sign out</button></div>
     </aside>
     <section class="workspace">
@@ -36,7 +36,7 @@
       <div id="notice" class="notice" role="status"></div>
       <section id="content-layout" class="content-layout">
         <div class="records-panel">
-          <div class="panel-heading"><div><h2 id="list-title">Content</h2><p class="muted" id="list-description">Manage published website content.</p></div><div class="panel-actions"><button id="export-inquiries" class="secondary" type="button" hidden>Export CSV ↓</button><button id="new-record" class="primary">＋ Add new</button></div></div>
+          <div class="panel-heading"><div><h2 id="list-title">Content</h2><p class="muted" id="list-description">Manage published website content.</p></div><div class="panel-actions"><button id="export-inquiries" class="secondary" type="button" hidden>Export CSV ↓</button></div></div>
           <div class="record-tools"><label id="inquiry-filter-wrap" class="filter-label" hidden><span class="sr-only">Filter inquiries by status</span><select id="inquiry-filter"><option value="">All statuses</option><option value="new">New</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="spam">Spam</option></select></label><div id="audit-filter-wrap" class="audit-filters" hidden><label class="filter-label"><span class="sr-only">Filter audit actions</span><select id="audit-action-filter"><option value="">All actions</option><option value="create">Create</option><option value="update">Update</option><option value="delete">Delete</option></select></label><label class="filter-label"><span class="sr-only">Filter audit resources</span><select id="audit-resource-filter"><option value="">All resources</option><option value="services">Services</option><option value="projects">Projects</option><option value="team">Team</option><option value="blocks">Content blocks</option><option value="sections">Sections</option><option value="inquiries">Inquiries</option><option value="general_settings">General settings</option><option value="contact_settings">Contact settings</option><option value="process_steps">How we work</option></select></label></div></div>
           <div id="inquiry-pagination" class="pagination" hidden><button id="inquiry-prev" type="button" class="secondary">← Previous</button><span id="inquiry-page-label" aria-live="polite"></span><button id="inquiry-next" type="button" class="secondary">Next →</button></div>
           <div id="records" class="records"><div class="empty">Choose a section to get started.</div></div>
