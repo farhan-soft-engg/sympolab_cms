@@ -1706,3 +1706,23 @@ main>[data-page-section]{order:999}
 
 
 
+
+
+/* Navigation menu: gently lift each item on hover, including CMS-added links. */
+@media (hover: hover) and (pointer: fine) {
+  .header .nav a {
+    display: inline-flex;
+    align-items: center;
+    transition: transform .22s ease, color .22s ease, background-color .22s ease, border-color .22s ease, box-shadow .22s ease;
+  }
+
+  .header .nav a:hover {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header .nav a {
+    transition: none !important;
+  }
+}
