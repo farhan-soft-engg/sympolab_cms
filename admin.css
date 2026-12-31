@@ -193,3 +193,21 @@ html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
   .audit-filters { grid-template-columns: 1fr; }
   .pagination button { padding: 9px 10px; }
 }
+
+
+/* Collapsible CMS navigation menu */
+.sidebar-menu-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:42px}
+.sidebar-menu-head .side-label{margin:0 0 0 10px}
+.sidebar-menu-toggle{width:42px;height:42px;border:1px solid #ffffff1c;border-radius:10px;background:#ffffff0b;display:grid;place-content:center;gap:4px;padding:0}
+.sidebar-menu-toggle span{display:block;width:18px;height:2px;border-radius:2px;background:#d9e3f2;transition:transform .2s ease,opacity .2s ease}
+.sidebar-menu-toggle[aria-expanded="true"] span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.sidebar-menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+.sidebar-menu-toggle[aria-expanded="true"] span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+.resource-nav[hidden]{display:none!important}
+.resource-nav{margin-top:12px;max-height:calc(100vh - 230px);overflow-y:auto}
+@media(max-width:700px){
+  .sidebar-menu-head{margin-top:18px}
+  .sidebar-menu-head .side-label{margin-left:8px}
+  .resource-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;max-height:none;margin-top:10px}
+  .resource-nav[hidden]{display:none!important}
+}
