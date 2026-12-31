@@ -1726,3 +1726,11 @@ main>[data-page-section]{order:999}
     transition: none !important;
   }
 }
+
+
+/* Keep the back-to-top control on phones, but hide it on laptop/desktop screens. */
+@media (min-width: 681px) {
+  .footer-main .back-top {
+    display: none !important;
+  }
+}
