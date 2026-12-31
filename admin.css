@@ -144,3 +144,7 @@
   opacity: 1 !important;
   filter: none;
 }
+
+
+/* Restore the original logo image without transparent-logo filters. */
+.sidebar-brand-logo,.login-brand-logo{filter:none!important;object-fit:contain!important;opacity:1!important;}
