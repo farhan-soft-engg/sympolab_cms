@@ -1624,3 +1624,67 @@ main>[data-page-section]{order:999}
     transition: none !important;
   }
 }
+
+
+/* CMS-created sections and content blocks use stable renderer classes.
+   These rules automatically apply to sections/cards added later in the CMS. */
+@media (hover: hover) and (pointer: fine) {
+  main > .cms-custom-section {
+    transition:
+      box-shadow .28s ease,
+      background-color .28s ease;
+  }
+
+  main > .cms-custom-section:hover {
+    box-shadow:
+      inset 0 1px 0 rgba(53,111,224,.07),
+      inset 0 -1px 0 rgba(21,156,145,.045);
+  }
+
+  .cms-custom-section .cms-custom-card {
+    transition:
+      transform .26s ease,
+      border-color .26s ease,
+      box-shadow .26s ease,
+      background-color .26s ease;
+  }
+
+  .cms-custom-section .cms-custom-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(53,111,224,.34);
+    box-shadow: 0 14px 32px rgba(31,55,94,.09);
+  }
+
+  .cms-custom-section a,
+  .cms-custom-section button,
+  .cms-custom-section .button {
+    transition:
+      color .22s ease,
+      background-color .22s ease,
+      border-color .22s ease,
+      box-shadow .22s ease,
+      transform .22s ease;
+  }
+
+  .cms-custom-section a:hover,
+  .cms-custom-section button:hover,
+  .cms-custom-section .button:hover {
+    color: #087f78;
+  }
+}
+
+@media (hover: none) {
+  .cms-custom-section .cms-custom-card:active {
+    transform: scale(.99);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main > .cms-custom-section,
+  .cms-custom-section .cms-custom-card,
+  .cms-custom-section a,
+  .cms-custom-section button,
+  .cms-custom-section .button {
+    transition: none !important;
+  }
+}
