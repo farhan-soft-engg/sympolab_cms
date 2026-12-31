@@ -650,6 +650,8 @@ def admin_delete(resource: str, item_id: int, actor: str = Depends(current_admin
     key = normalize_resource(resource)
     row = session.scalar(select(CMSItem).where(CMSItem.id==item_id, CMSItem.resource==key))
     if not row: raise HTTPException(404, "Content record not found")
+    if key == "sections" and str((row.data or {}).get("section_key") or "").strip().lower() in {"home", "services", "projects", "about", "contact"}:
+        raise HTTPException(409, "Core website sections cannot be deleted. You can edit them instead.")
     record_audit(session, actor, "delete", key, row.id)
     session.delete(row)
     session.flush()
