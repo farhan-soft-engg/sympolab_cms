@@ -157,6 +157,51 @@ def test_admin_content_requires_token_and_supports_crud(client_and_engine):
     assert client.get("/api/v1/cms/admin/services", headers=headers).json() == []
 
 
+
+def test_core_website_sections_can_be_edited_but_not_deleted(client_and_engine):
+    client, engine = client_and_engine
+    headers = admin_headers(client)
+    with Session(engine) as session:
+        seed(session)
+
+    sections = client.get("/api/v1/cms/admin/sections", headers=headers)
+    assert sections.status_code == 200
+    core_keys = {"home", "services", "projects", "about", "contact"}
+    core_sections = {
+        item["section_key"]: item
+        for item in sections.json()
+        if item.get("section_key") in core_keys
+    }
+    assert set(core_sections) == core_keys
+
+    for key, item in core_sections.items():
+        deleted = client.delete(
+            f"/api/v1/cms/admin/sections/{item['id']}", headers=headers
+        )
+        assert deleted.status_code == 409
+        assert "cannot be deleted" in deleted.json()["detail"].lower()
+
+        updated = client.patch(
+            f"/api/v1/cms/admin/sections/{item['id']}",
+            headers=headers,
+            json={"title": item["title"] + " Updated"},
+        )
+        assert updated.status_code == 200
+        assert updated.json()["title"] == item["title"] + " Updated"
+
+    custom = client.post(
+        "/api/v1/cms/admin/sections",
+        headers=headers,
+        json={"section_key": "custom-test", "title": "Custom section", "sort_order": 99},
+    )
+    assert custom.status_code == 201
+    custom_deleted = client.delete(
+        f"/api/v1/cms/admin/sections/{custom.json()['id']}", headers=headers
+    )
+    assert custom_deleted.status_code == 204
+
+
+
 def test_contact_inquiry_is_saved_and_visible_only_to_admin(client_and_engine):
     client, _ = client_and_engine
     payload = {
